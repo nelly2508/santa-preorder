@@ -7,7 +7,7 @@ const path = require("path");
 const test = require("node:test");
 const { createServer } = require("../server");
 const { assignVariant, normaliseVariant, resolveVariant, heroSample, applyHeroSample, filmFor } = require("../lib/hero-variant");
-const { heroView, heroStart } = require("../public/js/hero-sound");
+const { soundView, soundTap } = require("../public/js/hero-sound");
 
 const DELIVERY = "Delivered within 48 hours of your order, whatever the date.";
 
@@ -22,7 +22,7 @@ function close(server) {
   return new Promise((resolve) => server.close(resolve));
 }
 
-test("the hero video uses the full v4 explainer when those files exist, otherwise the name sample", () => {
+test("the hero video uses the light name sample when those files exist, otherwise the older name sample", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "santa-hero-"));
   assert.deepStrictEqual(heroSample("uk", dir), {
     src: "/assets/santa-preview-v3.mp4",
@@ -34,47 +34,44 @@ test("the hero video uses the full v4 explainer when those files exist, otherwis
     poster: "/assets/santa-preview-poster-lite.webp",
     fallback: true,
   });
-  fs.writeFileSync(path.join(dir, "hero-uk-v4-full.mp4"), "film");
+  fs.writeFileSync(path.join(dir, "hero-sample-uk.mp4"), "film");
   assert.strictEqual(heroSample("uk", dir).fallback, true);
-  fs.writeFileSync(path.join(dir, "hero-uk-v4-full.jpg"), "poster");
+  fs.writeFileSync(path.join(dir, "hero-sample-poster.webp"), "poster");
   assert.deepStrictEqual(heroSample("uk", dir), {
-    src: "/assets/hero-uk-v4-full.mp4",
-    poster: "/assets/hero-uk-v4-full.jpg",
+    src: "/assets/hero-sample-uk.mp4",
+    poster: "/assets/hero-sample-poster.webp",
     fallback: false,
   });
-  fs.writeFileSync(path.join(dir, "hero-us-v4-full.mp4"), "film");
-  fs.writeFileSync(path.join(dir, "hero-us-v4-full.jpg"), "poster");
-  assert.strictEqual(heroSample("us", dir).src, "/assets/hero-us-v4-full.mp4");
-  const html = '<video poster="/assets/santa-preview-poster-lite.webp"><source src="/assets/santa-preview-v3.mp4" type="video/mp4"><track src="/assets/santa-preview.vtt" kind="captions"></video>';
+  fs.writeFileSync(path.join(dir, "hero-sample-us.mp4"), "film");
+  fs.writeFileSync(path.join(dir, "hero-sample-poster.webp"), "poster");
+  assert.strictEqual(heroSample("us", dir).src, "/assets/hero-sample-us.mp4");
+  const html = '<link rel="preload" href="/assets/santa-preview-poster-lite.webp"><video poster="/assets/santa-preview-poster-lite.webp"><source src="/assets/santa-preview-v3.mp4" type="video/mp4"><track src="/assets/santa-preview.vtt" kind="captions"></video>';
   const swapped = applyHeroSample(html, "us", dir);
-  assert.match(swapped, /poster="\/assets\/hero-us-v4-full\.jpg"/);
-  assert.match(swapped, /src="\/assets\/hero-us-v4-full\.mp4"/);
+  assert.match(swapped, /href="\/assets\/hero-sample-poster\.webp"/);
+  assert.match(swapped, /poster="\/assets\/hero-sample-poster\.webp"/);
+  assert.match(swapped, /src="\/assets\/hero-sample-us\.mp4"/);
   assert.doesNotMatch(swapped, /santa-preview\.vtt/);
   assert.match(applyHeroSample(html, "uk", os.tmpdir()), /santa-preview-v3\.mp4/);
 });
 
-test("the hero waits for a tap, resumes in place, and starts again only at the end", () => {
-  assert.strictEqual(heroView("idle").posterText, "Tap to hear Santa");
-  assert.strictEqual(heroView("idle").posterAria, "Tap to hear Santa");
-  assert.strictEqual(heroView("idle").toggle, false);
-  assert.deepStrictEqual(heroStart("idle"), { restart: true, pause: false });
-  assert.strictEqual(heroView("playing").poster, false);
-  assert.strictEqual(heroView("playing").toggleText, "Pause");
-  assert.strictEqual(heroView("playing").toggleAria, "Pause the video");
-  assert.deepStrictEqual(heroStart("playing"), { restart: false, pause: true });
-  assert.strictEqual(heroView("paused").poster, true);
-  assert.strictEqual(heroView("paused").posterText, "");
-  assert.strictEqual(heroView("paused").posterAria, "Play the video");
-  assert.deepStrictEqual(heroStart("paused"), { restart: false, pause: false });
-  assert.strictEqual(heroView("ended").posterText, "Watch again");
-  assert.strictEqual(heroView("ended").posterAria, "Watch again");
-  assert.deepStrictEqual(heroStart("ended"), { restart: true, pause: false });
+test("the hero starts muted, and the sound button turns the sound on from the start", () => {
+  assert.strictEqual(soundView({ muted: true, paused: false }).text, "Tap for sound");
+  assert.strictEqual(soundView({ muted: true, paused: false }).aria, "Turn the sound on");
+  assert.strictEqual(soundView({ muted: true, paused: false }).on, false);
+  assert.deepStrictEqual(soundTap({ muted: true, paused: false }), { muted: false, restart: true, play: true });
+  assert.strictEqual(soundView({ muted: false, paused: false }).text, "Sound on");
+  assert.strictEqual(soundView({ muted: false, paused: false }).aria, "Turn the sound off");
+  assert.strictEqual(soundView({ muted: false, paused: false }).pressed, true);
+  assert.deepStrictEqual(soundTap({ muted: false, paused: false }), { muted: true, restart: false, play: false });
+  assert.strictEqual(soundView({ muted: true, paused: true }).text, "Tap to play with sound");
+  assert.deepStrictEqual(soundTap({ muted: true, paused: true }), { muted: false, restart: true, play: true });
+  assert.deepStrictEqual(soundTap({ muted: false, paused: true }), { muted: false, restart: true, play: true });
   const mainJs = fs.readFileSync(path.join(__dirname, "../public/js/main.js"), "utf8");
   assert.match(mainJs, /function armHeroTap/);
-  assert.match(mainJs, /heroStart\(phase\(\)\)/);
-  assert.match(mainJs, /video\.pause\(\)/);
+  assert.match(mainJs, /soundApi\.soundTap/);
+  assert.match(mainJs, /recordFunnel\("sound_tap"\)/);
   assert.match(mainJs, /webkit-playsinline/);
-  assert.doesNotMatch(mainJs, /onFirstGesture|applyUnmute|hero-sound/);
+  assert.doesNotMatch(mainJs, /onFirstGesture|applyUnmute/);
   assert.strictEqual(filmFor("parents", "us").src, "/assets/us-grownups-4x5-usd.mp4");
   assert.strictEqual(filmFor("parents", "uk").src, "/assets/exit-sales-v4.mp4");
 });
@@ -127,19 +124,17 @@ test("both sales pages keep the assigned film below the name sample", async () =
       assert.ok(explainerHtml.indexOf('id="hear-santa"') < explainerHtml.indexOf('id="pricing"'));
       assert.ok(explainerHtml.indexOf('id="hear-santa"') < explainerHtml.indexOf('id="faq"'));
       const sampleOpen = explainerHtml.slice(explainerHtml.indexOf("<video"), explainerHtml.indexOf(">", explainerHtml.indexOf('id="hear-santa"')) + 1);
-      assert.doesNotMatch(sampleOpen, /\bautoplay\b/);
-      assert.doesNotMatch(sampleOpen, /\bmuted\b/);
-      assert.doesNotMatch(sampleOpen, /\bloop\b/);
+      assert.match(sampleOpen, /\bautoplay\b/);
+      assert.match(sampleOpen, /\bmuted\b/);
+      assert.match(sampleOpen, /\bloop\b/);
       assert.match(sampleOpen, /\bplaysinline\b/);
-      assert.match(sampleOpen, /preload="metadata"/);
-      const heroFile = pathName === "/us" ? "hero-us-v4-full" : "hero-uk-v4-full";
-      assert.match(sampleOpen, new RegExp(`poster="/assets/${heroFile}\\.jpg"`));
+      assert.match(sampleOpen, /preload="auto"/);
+      const heroFile = pathName === "/us" ? "hero-sample-us" : "hero-sample-uk";
+      assert.match(sampleOpen, /poster="\/assets\/hero-sample-poster\.webp"/);
       assert.match(explainerHtml, new RegExp(`<source src="/assets/${heroFile}\\.mp4"`));
       assert.doesNotMatch(explainerHtml, /santa-preview\.vtt/);
-      assert.match(explainerHtml, /id="hero-start"[^>]*aria-label="Tap to hear Santa"/);
-      assert.match(explainerHtml, /<span class="hero-play-label">Tap to hear Santa<\/span>/);
-      assert.match(explainerHtml, /id="hero-toggle"[^>]*hidden[^>]*aria-label="Pause the video"/);
-      assert.doesNotMatch(explainerHtml, /Tap for sound/);
+      assert.match(explainerHtml, /id="hero-sound"[^>]*aria-label="Turn the sound on"/);
+      assert.match(explainerHtml, /<span class="fold-sound-label">Tap for sound<\/span>/);
       assert.doesNotMatch(explainerHtml, /Hear Santa say a name/);
       assert.doesNotMatch(explainerHtml, /fictional name/i);
       assert.doesNotMatch(explainerHtml, /etsy/i);
@@ -153,7 +148,7 @@ test("both sales pages keep the assigned film below the name sample", async () =
       assert.match(parentsHero, new RegExp(`data-src="${parentsSrc.replace(/\./g, "\\.")}"`));
       assert.doesNotMatch(parentsHero, /autoplay|muted/);
       assert.doesNotMatch(parentsHero, /explainer-4x5/);
-      assert.match(parentsHtml, new RegExp(`<source src="/assets/${pathName === "/us" ? "hero-us-v4-full" : "hero-uk-v4-full"}\\.mp4"`));
+      assert.match(parentsHtml, new RegExp(`<source src="/assets/${pathName === "/us" ? "hero-sample-us" : "hero-sample-uk"}\\.mp4"`));
       assert.match(parentsHtml, /id="see-example"/);
     }
 
@@ -214,6 +209,12 @@ test("view, order tap, example tap and checkout are counted per variant", async 
       body: JSON.stringify({ event: "example_tap", variant: "parents", market: "us" }),
     });
     assert.strictEqual(example.status, 204);
+    const sound = await fetch(`${origin}/api/funnel`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: origin },
+      body: JSON.stringify({ event: "sound_tap", variant: "explainer", market: "uk" }),
+    });
+    assert.strictEqual(sound.status, 204);
     const tap = await fetch(`${origin}/api/funnel`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Origin: origin },
@@ -228,6 +229,8 @@ test("view, order tap, example tap and checkout are counted per variant", async 
     assert.strictEqual(body.variants.explainer.view, 1);
     assert.strictEqual(body.variants.explainer.order_tap, 1);
     assert.strictEqual(body.variants.explainer.example_tap, 0);
+    assert.strictEqual(body.variants.explainer.sound_tap, 1);
+    assert.strictEqual(body.variants.parents.sound_tap, 0);
     assert.strictEqual(body.variants.explainer.checkout_start, 1);
     assert.strictEqual(body.variants.parents.view, 1);
     assert.strictEqual(body.variants.parents.example_tap, 1);

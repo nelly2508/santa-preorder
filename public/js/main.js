@@ -676,6 +676,19 @@
       openChoice(opener);
     });
 
+    // The hero has its own Order now. The sticky bar waits until that has
+    // scrolled out of view.
+    const heroOrder = document.getElementById("hero-order");
+    if (heroOrder && "IntersectionObserver" in window) {
+      const heroSeen = new IntersectionObserver((entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        document.body.classList.toggle("hero-order-in-view", visible);
+      });
+      heroSeen.observe(heroOrder);
+    } else {
+      document.body.classList.remove("hero-order-in-view");
+    }
+
     const checkout = document.getElementById("checkout");
     if (checkout && "IntersectionObserver" in window) {
       const observer = new IntersectionObserver((entries) => {
@@ -807,23 +820,21 @@
     if (video.autoplay || video.hasAttribute("autoplay")) start();
   }
 
-  function armHeroTap(video, playButton) {
+  // The hero sample starts muted and loops by itself. The sound button (or a
+  // tap on the video) turns the sound on from the start, then off again.
+  function armHeroTap(video, soundButton) {
     if (!video) return;
     video.playsInline = true;
     video.setAttribute("playsinline", "");
     video.setAttribute("webkit-playsinline", "");
-    video.autoplay = false;
-    video.removeAttribute("autoplay");
-    video.loop = false;
-    video.removeAttribute("loop");
-    video.muted = false;
-    video.defaultMuted = false;
-    video.removeAttribute("muted");
+    video.muted = true;
+    video.defaultMuted = true;
+    video.setAttribute("muted", "");
+    video.loop = true;
     const marketUs = document.body.getAttribute("data-market") === "us";
     const fallbackSrc = marketUs ? "/assets/us-sample-saoirse-4x5-usd.mp4" : "/assets/santa-preview-v3.mp4";
     const fallbackPoster = "/assets/santa-preview-poster-lite.webp";
     let fellBack = false;
-    let started = false;
 
     function currentSrc() {
       const source = video.querySelector("source");
@@ -837,12 +848,11 @@
     function useFallback() {
       if (fellBack || isFinalSample(currentSrc())) return;
       fellBack = true;
-      started = false;
       const source = video.querySelector("source");
       if (source) source.setAttribute("src", fallbackSrc);
       video.setAttribute("poster", fallbackPoster);
       video.load();
-      render();
+      tryPlay();
     }
 
     video.addEventListener("error", useFallback);
@@ -850,76 +860,70 @@
     if (sourceEl) sourceEl.addEventListener("error", useFallback);
 
     const soundApi = window.SANTA_HERO_SOUND;
-    const toggle = document.getElementById("hero-toggle");
-    const label = playButton ? playButton.querySelector(".hero-play-label") : null;
-
-    function phase() {
-      if (video.ended) return "ended";
-      if (!started) return "idle";
-      if (video.paused) return "paused";
-      return "playing";
-    }
+    const label = soundButton ? soundButton.querySelector(".fold-sound-label") : null;
 
     function render() {
-      const view = soundApi && soundApi.heroView ? soundApi.heroView(phase()) : null;
-      if (!view) return;
-      if (playButton) {
-        playButton.hidden = !view.poster;
-        playButton.setAttribute("aria-label", view.posterAria);
-      }
-      if (label) {
-        label.textContent = view.posterText;
-        label.hidden = !view.posterText;
-      }
-      if (toggle) {
-        toggle.hidden = !view.toggle;
-        toggle.textContent = view.toggleText;
-        toggle.setAttribute("aria-label", view.toggleAria);
-        toggle.setAttribute("aria-pressed", view.togglePressed ? "true" : "false");
-      }
+      const view = soundApi && soundApi.soundView
+        ? soundApi.soundView({ muted: video.muted, paused: video.paused })
+        : null;
+      if (!view || !soundButton) return;
+      soundButton.setAttribute("aria-label", view.aria);
+      soundButton.setAttribute("aria-pressed", view.pressed ? "true" : "false");
+      soundButton.classList.toggle("is-on", view.on);
+      if (label) label.textContent = view.text;
     }
 
-    function begin(restart) {
-      video.muted = false;
-      video.removeAttribute("muted");
-      if (restart) {
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function tryPlay(fromTap) {
+      if (reduceMotion && !fromTap) return;
+      const pending = video.play();
+      if (pending && typeof pending.catch === "function") pending.catch(() => render());
+    }
+
+    function onSound(event) {
+      event.stopPropagation();
+      const action = soundApi && soundApi.soundTap
+        ? soundApi.soundTap({ muted: video.muted, paused: video.paused })
+        : { muted: !video.muted, restart: video.muted, play: video.muted };
+      video.muted = action.muted;
+      video.defaultMuted = !!action.muted;
+      if (action.muted) video.setAttribute("muted", "");
+      else video.removeAttribute("muted");
+      if (action.restart) {
         try {
           video.currentTime = 0;
         } catch (error) {
           // A browser that has not buffered yet still plays from the start.
         }
       }
-      const pending = video.play();
-      if (pending && typeof pending.catch === "function") {
-        pending.catch(() => render());
-      }
-    }
-
-    function onControl(event) {
-      event.stopPropagation();
-      const action = soundApi && soundApi.heroStart
-        ? soundApi.heroStart(phase())
-        : { restart: !started || video.ended, pause: started && !video.paused && !video.ended };
-      if (action.pause) {
-        video.pause();
-        return;
-      }
-      begin(action.restart);
-    }
-
-    if (playButton) playButton.addEventListener("click", onControl);
-    if (toggle) toggle.addEventListener("click", onControl);
-    video.addEventListener("play", () => {
-      started = true;
+      if (action.play && !action.muted) recordFunnel("sound_tap");
+      if (action.play) tryPlay(true);
       render();
-    });
+    }
+
+    if (soundButton) soundButton.addEventListener("click", onSound);
+    video.addEventListener("click", onSound);
+    video.addEventListener("play", render);
     video.addEventListener("pause", render);
-    video.addEventListener("ended", render);
+    video.addEventListener("volumechange", render);
     render();
+    if (reduceMotion) {
+      video.autoplay = false;
+      video.removeAttribute("autoplay");
+      try {
+        video.pause();
+      } catch (error) {
+        // Already idle. The button offers a tap to play with sound.
+      }
+      render();
+    } else if (video.paused) {
+      tryPlay();
+    }
   }
 
   function setupFilms() {
-    armHeroTap(document.getElementById("hear-santa"), document.getElementById("hero-start"));
+    armHeroTap(document.getElementById("hear-santa"), document.getElementById("hero-sound"));
     armPlayer(document.getElementById("hero-film"), document.getElementById("hero-play"));
     const see = document.getElementById("see-example");
     if (see) {
@@ -930,8 +934,8 @@
           const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           hear.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
         }
-        const start = document.getElementById("hero-start");
-        if (start && !start.hidden) start.click();
+        const sound = document.getElementById("hero-sound");
+        if (sound && !sound.classList.contains("is-on")) sound.click();
       });
     }
     tagClarity();

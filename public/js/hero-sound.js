@@ -1,63 +1,31 @@
-/* What the hero shows, and what a tap does. Loaded before main.js,
-   and required by the tests. Playback itself stays in main.js so the
-   first play() call is inside the visitor's tap. */
+/* What the hero sound button shows, and what a tap does. Loaded before
+   main.js, and required by the tests. The video starts muted by itself.
+   A tap turns the sound on from the start, so the name is not missed.
+   The next tap turns it off. Playback stays in main.js so the first
+   unmute and play() call happen inside the visitor's tap. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.SANTA_HERO_SOUND = api;
 })(typeof window === "undefined" ? null : window, function () {
-  function heroView(phase) {
-    if (phase === "playing") {
-      return {
-        poster: false,
-        posterText: "Tap to hear Santa",
-        posterAria: "Tap to hear Santa",
-        toggle: true,
-        toggleText: "Pause",
-        toggleAria: "Pause the video",
-        togglePressed: true,
-      };
+  function soundView(state) {
+    const paused = !!(state && state.paused);
+    const muted = !state || state.muted !== false;
+    if (paused) {
+      return { text: "Tap to play with sound", aria: "Play the video with sound", pressed: false, on: false };
     }
-    if (phase === "paused") {
-      return {
-        poster: true,
-        posterText: "",
-        posterAria: "Play the video",
-        toggle: true,
-        toggleText: "Play",
-        toggleAria: "Play the video",
-        togglePressed: false,
-      };
+    if (muted) {
+      return { text: "Tap for sound", aria: "Turn the sound on", pressed: false, on: false };
     }
-    if (phase === "ended") {
-      return {
-        poster: true,
-        posterText: "Watch again",
-        posterAria: "Watch again",
-        toggle: true,
-        toggleText: "Play",
-        toggleAria: "Watch again",
-        togglePressed: false,
-      };
-    }
-    return {
-      poster: true,
-      posterText: "Tap to hear Santa",
-      posterAria: "Tap to hear Santa",
-      toggle: false,
-      toggleText: "Play",
-      toggleAria: "Tap to hear Santa",
-      togglePressed: false,
-    };
+    return { text: "Sound on", aria: "Turn the sound off", pressed: true, on: true };
   }
 
-  // Idle and ended start from the beginning, so the name is not missed.
-  // A pause in the middle continues from the current time.
-  function heroStart(phase) {
-    if (phase === "playing") return { restart: false, pause: true };
-    if (phase === "paused") return { restart: false, pause: false };
-    return { restart: true, pause: false };
+  function soundTap(state) {
+    const paused = !!(state && state.paused);
+    const muted = !state || state.muted !== false;
+    if (!paused && !muted) return { muted: true, restart: false, play: false };
+    return { muted: false, restart: true, play: true };
   }
 
-  return { heroView, heroStart };
+  return { soundView, soundTap };
 });

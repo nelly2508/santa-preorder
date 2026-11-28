@@ -450,7 +450,9 @@ function decorateSalesHtml(html, env, closed, nonce, variant, market) {
   const variantAttr = shown ? ` data-variant="${shown}"` : "";
   let next = applyHeroFilm(html, shown || "explainer", market);
   next = applyHeroSample(next, market, path.join(ROOT, "assets"));
-  next = next.replace("<body data-sales-page", `<body data-sales-page${variantAttr}${paymentAttributes(env)}${nonceAttr}`);
+  // The hero Order now starts on screen, so the sticky bar stays hidden
+  // until the script sees that button leave the viewport.
+  next = next.replace("<body data-sales-page", `<body data-sales-page class="hero-order-in-view"${variantAttr}${paymentAttributes(env)}${nonceAttr}`);
   if (paymentProvider(env) === "stripe") {
     next = next.replace(
       'id="pay-continue" href="#checkout" aria-disabled="false">Pay with PayPal or card<',
@@ -656,8 +658,9 @@ function handleFunnelEvent(req, res, funnel, countryOf) {
     // sheet_open is the order sheet. order_tap is one intent for that open
     // sheet. choice_open is the older name and stays so earlier counts remain.
     // pay_click is the PayPal or card button, and is not another order_tap.
+    // sound_tap is the hero sample turning the sound on.
     // view, checkout_start and checkout_complete are recorded on the server.
-    const clientEvents = new Set(["choice_open", "sheet_open", "order_tap", "pay_click", "example_tap"]);
+    const clientEvents = new Set(["choice_open", "sheet_open", "order_tap", "pay_click", "example_tap", "sound_tap"]);
     const event = body && clientEvents.has(body.event) ? body.event : "";
     if (!event) {
       sendJson(res, 400, { error: "bad request" }, req.method);
@@ -706,6 +709,7 @@ function funnelReportHtml(data) {
     ["Earlier sheet opens", total.choice_open],
     ["Page views", total.view],
     ["Example taps", total.example_tap],
+    ["Sound taps", total.sound_tap],
   ];
   const body = rows.map(([label, count]) => {
     const number = Number(count);
@@ -728,7 +732,7 @@ function funnelReportHtml(data) {
 </head>
 <body>
   <h1>Funnel</h1>
-  <p>Sheet opens, pay clicks and checkout starts are the current steps. Order taps are one per open sheet, and also include earlier counts from before that change. Earlier sheet opens are the old choice_open numbers.</p>
+  <p>Sheet opens, pay clicks and checkout starts are the current steps. Order taps are one per open sheet, and also include earlier counts from before that change. Earlier sheet opens are the old choice_open numbers. Sound taps are the hero sample turning the sound on.</p>
   <table>
     <tbody>${body}</tbody>
   </table>
