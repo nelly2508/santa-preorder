@@ -14,6 +14,7 @@
   <link rel="alternate" hreflang="en-GB" href="https://santasaysmyname.com/">
   <link rel="alternate" hreflang="en-US" href="https://santasaysmyname.com/us">
   <link rel="alternate" hreflang="x-default" href="https://santasaysmyname.com/">
+  <link rel="preload" as="image" href="/assets/santa-preview-poster-lite.webp" fetchpriority="high">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body data-sales-page>
@@ -39,42 +40,50 @@
   <main id="main">
     <section class="hero" id="top">
       <div class="snow" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-      <figure class="hero-stage" id="hear">
-        <div class="hero-screen">
-          <video
-            id="hear-santa"
-            playsinline
-            preload="metadata"
-            poster="/assets/santa-preview-poster-lite.webp"
-            width="1080"
-            height="1350"
-            aria-label="Santa by the fire, saying a name"
-          >
-            <source src="/assets/santa-preview-v3.mp4" type="video/mp4">
-            <track src="/assets/santa-preview.vtt" kind="captions" srclang="en" label="English">
-            A quick hello from Santa. The film you order says your child's name, a good deed and a wish.
-          </video>
-          <button type="button" class="hero-play" id="hero-start" aria-controls="hear-santa" aria-label="Tap to hear Santa">
-            <span class="hero-play-mark" aria-hidden="true"></span>
-            <span class="hero-play-label">Tap to hear Santa</span>
+      <div class="wrap fold">
+        <h1 class="fold-title">Santa says your child's name, in a video made just for them.</h1>
+        <figure class="hero-stage fold-video" id="hear">
+          <div class="hero-screen">
+            <video
+              id="hear-santa"
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="auto"
+              poster="/assets/santa-preview-poster-lite.webp"
+              width="1080"
+              height="1350"
+              aria-label="Santa by the fire, saying a name"
+            >
+              <source src="/assets/santa-preview-v3.mp4" type="video/mp4">
+              <track src="/assets/santa-preview.vtt" kind="captions" srclang="en" label="English">
+              A quick hello from Santa. The film you order says your child's name, a good deed and a wish.
+            </video>
+          </div>
+          <button type="button" class="fold-sound" id="hero-sound" aria-controls="hear-santa" aria-pressed="false" aria-label="Turn the sound on">
+            <svg class="fold-sound-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9z"/><path class="fold-sound-waves" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+            <span class="fold-sound-label">Tap for sound</span>
           </button>
-          <button type="button" class="hero-toggle" id="hero-toggle" hidden aria-controls="hear-santa" aria-pressed="false" aria-label="Pause the video">Pause</button>
+        </figure>
+        <div class="fold-offer">
+          <p class="fold-lede lede">A one-minute fireside video with their name, a good deed and a wish. In your inbox within 48 hours.</p>
+          <p class="lede" id="orders-closed" hidden>Santa's workshop is closed for orders this Christmas. Thank you!</p>
+          <div class="fold-buy">
+            <p class="hero-from">
+              <span class="from-label">From</span>
+              <strong data-price="from">£14.99</strong>
+            </p>
+            <button type="button" class="btn hero-cta" id="hero-order" data-choice-open>Order now</button>
+          </div>
+          <p class="fold-trust" id="hero-delivery">Delivered within 48 hours of your order, whatever the date.</p>
         </div>
-      </figure>
+        <p class="hero-reassure fold-reassure">No app · No subscription · No photos of your child · Love it, or your money back.</p>
+      </div>
       <div class="wrap hero-copy">
-        <h1>Hear Santa say your child's name.</h1>
-        <p class="lede">A one-minute fireside video with their name, a good deed and a wish. In your inbox within 48 hours.</p>
-        <p class="lede" id="orders-closed" hidden>Santa's workshop is closed for orders this Christmas. Thank you!</p>
-        <button type="button" class="btn hero-cta" id="hero-order" data-choice-open>Order now</button>
-        <p class="hero-from">
-          <span class="from-label">From</span>
-          <strong data-price="from">£14.99</strong>
-        </p>
-        <p class="hero-reassure">No app · No subscription · No photos of your child · Love it, or your money back.</p>
         <ul class="hero-includes">
           <li>A personalised fireside video, about a minute</li>
           <li>Santa says their name, a good deed and a wish</li>
-          <li id="hero-delivery">Delivered within 48 hours of your order, whatever the date.</li>
         </ul>
         <p class="hero-upsell" id="hero-upsell">The Magic bundle adds a letter, a Nice List certificate and a named sleigh video.</p>
         <button type="button" class="btn btn-see" id="see-example">See an example</button>

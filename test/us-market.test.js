@@ -157,8 +157,8 @@ test("the US page is reachable, quiet, and does not steal the UK homepage", asyn
     assert.match(html, /Order the Magic bundle/);
     assert.doesNotMatch(html, /Pre-order|December 15|December 12|December 1|rush/i);
     assert.match(html, /same British Santa/);
-    assert.match(html, /hero-us-v4-full\.mp4/);
-    assert.match(html, /poster="\/assets\/hero-us-v4-full\.jpg"/);
+    assert.match(html, /hero-sample-us\.mp4/);
+    assert.match(html, /poster="\/assets\/hero-sample-poster\.webp"/);
     assert.doesNotMatch(html, /<source src="\/assets\/santa-preview-v3\.mp4"/);
     assert.match(html, /class="us-order-bar"/);
     const bar = html.slice(html.indexOf('class="us-order-bar"'), html.indexOf("js/config.js"));
@@ -174,7 +174,7 @@ test("the US page is reachable, quiet, and does not steal the UK homepage", asyn
     assert.match(html, /id="choice-sheet"/);
     assert.match(html, /Most popular/);
     assert.match(html, /No app · No subscription · No photos of your child · Love it, or your money back\./);
-    assert.match(html, /Hear Santa say your child's name\./);
+    assert.match(html, /Santa says your child's name, in a video made just for them\./);
     assert.match(html, /In your inbox within 48 hours\./);
     assert.match(html, /My two little one both ask if Santa will remember them/);
     assert.match(html, /Maren, Colorado Springs/);
@@ -184,13 +184,12 @@ test("the US page is reachable, quiet, and does not steal the UK homepage", asyn
     assert.match(html, /favorite/);
     assert.doesNotMatch(html, /personalised|favourite|colour|organise/);
     const sampleOpen = html.slice(html.indexOf("<video"), html.indexOf(">", html.indexOf('id="hear-santa"')) + 1);
-    assert.doesNotMatch(sampleOpen, /\bautoplay\b/);
-    assert.doesNotMatch(sampleOpen, /\bmuted\b/);
-    assert.doesNotMatch(sampleOpen, /\bloop\b/);
+    assert.match(sampleOpen, /\bautoplay\b/);
+    assert.match(sampleOpen, /\bmuted\b/);
+    assert.match(sampleOpen, /\bloop\b/);
     assert.match(sampleOpen, /\bplaysinline\b/);
-    assert.match(sampleOpen, /preload="metadata"/);
-    assert.match(html, />Tap to hear Santa</);
-    assert.doesNotMatch(html, /Tap for sound/);
+    assert.match(sampleOpen, /preload="auto"/);
+    assert.match(html, />Tap for sound</);
     assert.doesNotMatch(html, /id="hero-film"[^>]*\bmuted\b/);
     assert.doesNotMatch(html, /id="hero-film"[^>]*\bautoplay\b/);
     assert.match(html, /us-explainer-4x5-v7\.mp4|us-grownups-4x5-usd\.mp4/);
@@ -292,13 +291,13 @@ test("US funnel counts stay out of the UK totals", async () => {
     const report = await fetch(`${origin}/admin/funnel`, { headers: { Authorization: `Bearer ${secret}` } });
     const body = await report.json();
     const none = { singleVideo: 0, magicBundle: 0 };
-    const ukPage = { view: 1, choice_open: 0, sheet_open: 0, order_tap: 1, pay_click: 0, example_tap: 0, checkout_start: 0, checkout_complete: 0, packages: none, pay_packages: none };
-    const usPage = { view: 1, choice_open: 0, sheet_open: 0, order_tap: 1, pay_click: 0, example_tap: 0, checkout_start: 1, checkout_complete: 1, packages: none, pay_packages: none };
+    const ukPage = { view: 1, choice_open: 0, sheet_open: 0, order_tap: 1, pay_click: 0, example_tap: 0, sound_tap: 0, checkout_start: 0, checkout_complete: 0, packages: none, pay_packages: none };
+    const usPage = { view: 1, choice_open: 0, sheet_open: 0, order_tap: 1, pay_click: 0, example_tap: 0, sound_tap: 0, checkout_start: 1, checkout_complete: 1, packages: none, pay_packages: none };
     assert.deepStrictEqual(body.markets.uk, ukPage);
     assert.deepStrictEqual(body.markets.us, usPage);
     assert.deepStrictEqual(body.variants.parents, usPage);
-    assert.deepStrictEqual(body.total, { view: 2, choice_open: 0, sheet_open: 0, order_tap: 2, pay_click: 0, example_tap: 0, checkout_start: 1, checkout_complete: 1, packages: none, pay_packages: none });
-    assert.deepStrictEqual(body.total_uk, { view: 0, choice_open: 0, sheet_open: 0, order_tap: 0, pay_click: 0, example_tap: 0, checkout_start: 0, checkout_complete: 0, packages: none, pay_packages: none });
+    assert.deepStrictEqual(body.total, { view: 2, choice_open: 0, sheet_open: 0, order_tap: 2, pay_click: 0, example_tap: 0, sound_tap: 0, checkout_start: 1, checkout_complete: 1, packages: none, pay_packages: none });
+    assert.deepStrictEqual(body.total_uk, { view: 0, choice_open: 0, sheet_open: 0, order_tap: 0, pay_click: 0, example_tap: 0, sound_tap: 0, checkout_start: 0, checkout_complete: 0, packages: none, pay_packages: none });
     assert.ok(Array.isArray(body.countries));
     assert.strictEqual(body.countries.find((row) => row.country === "GB"), undefined);
     const unknown = body.countries.find((row) => row.country === "XX");
@@ -309,7 +308,7 @@ test("US funnel counts stay out of the UK totals", async () => {
         sheet_open: unknown.sheet_open,
         order_tap: unknown.order_tap,
         pay_click: unknown.pay_click,
-        example_tap: unknown.example_tap,
+        example_tap: unknown.example_tap, sound_tap: unknown.sound_tap,
         checkout_start: unknown.checkout_start,
         checkout_complete: unknown.checkout_complete,
         packages: unknown.packages,
