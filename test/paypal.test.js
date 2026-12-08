@@ -245,10 +245,10 @@ test("create charges the server price in GBP, and capture, webhook and the conti
     assert.strictEqual(createdBody.id, ORDER_ID);
     const unit = state.created.purchase_units[0];
     assert.strictEqual(unit.amount.currency_code, "GBP");
-    assert.strictEqual(unit.amount.value, "40.97");
-    assert.strictEqual(unit.amount.breakdown.item_total.value, "40.97");
+    assert.strictEqual(unit.amount.value, "43.97");
+    assert.strictEqual(unit.amount.breakdown.item_total.value, "43.97");
     assert.deepStrictEqual(unit.items.map((item) => [item.sku, item.quantity, item.unit_amount.value]), [
-      ["bundle_early_bird", "1", "16.99"],
+      ["bundle", "1", "19.99"],
       ["addon_sibling", "2", "11.99"],
     ]);
     assert.strictEqual(state.created.application_context.shipping_preference, "NO_SHIPPING");
@@ -291,12 +291,12 @@ test("create charges the server price in GBP, and capture, webhook and the conti
     const page = await fetch(`${origin}/order/continue?session_id=${ORDER_ID}`);
     assert.strictEqual(page.status, 200);
     const orderHtml = await page.text();
-    assert.match(orderHtml, /data-purchase-value="40\.97"/);
+    assert.match(orderHtml, /data-purchase-value="43\.97"/);
     assert.match(orderHtml, /data-purchase-currency="GBP"/);
     assert.match(orderHtml, /children=3/);
     assert.match(orderHtml, /rush=0/);
     assert.match(orderHtml, /sleigh=1/);
-    assert.match(orderHtml, /package=bundle_early_bird/);
+    assert.match(orderHtml, /package=bundle/);
     assert.match(orderHtml, /email=parent%40example\.com/);
     assert.match(orderHtml, new RegExp(`order=${ORDER_ID}`));
 
@@ -495,7 +495,7 @@ test("PayPal keeps /order/pay on this site, and Stripe remains behind the flag",
   try {
     const pay = await fetch(`http://127.0.0.1:${stripePort}/order/pay?package=magicBundle`, { redirect: "manual" });
     assert.strictEqual(pay.status, 302);
-    assert.strictEqual(pay.headers.get("location"), "https://buy.stripe.com/5kQaEYfzNeFI4gq1fD1wY00");
+    assert.strictEqual(pay.headers.get("location"), "https://buy.stripe.com/eVq5kE0ET2X0dR03nL1wY01");
     const home = await fetch(`http://127.0.0.1:${stripePort}/`);
     const html = await home.text();
     assert.match(html, />Continue to secure payment</);
@@ -570,7 +570,7 @@ test("the content security policy allows PayPal card styles, images, and hosts",
   }
 });
 
-test("PayPal charges the early-bird price through 30 Nov and the standard price from 1 Dec", async () => {
+test("PayPal charges the standard price until Christmas week, because early bird is off", async () => {
   async function charge(now, body) {
     const { state, paypalFetch } = mockPaypal();
     const server = createServer({
@@ -600,9 +600,9 @@ test("PayPal charges the early-bird price through 30 Nov and the standard price 
   }
 
   const ukEarly = await charge("2026-11-30T23:59:59Z", { package: "magicBundle" });
-  assert.deepStrictEqual(ukEarly, { currency: "GBP", value: "16.99", sku: "bundle_early_bird" });
+  assert.deepStrictEqual(ukEarly, { currency: "GBP", value: "19.99", sku: "bundle" });
   const usEarly = await charge("2026-11-30T12:00:00Z", { package: "magicBundle", market: "us" });
-  assert.deepStrictEqual(usEarly, { currency: "USD", value: "19.99", sku: "bundle_early_bird" });
+  assert.deepStrictEqual(usEarly, { currency: "USD", value: "24.99", sku: "bundle" });
   const ukAfter = await charge("2026-12-01T00:00:00Z", { package: "magicBundle" });
   assert.deepStrictEqual(ukAfter, { currency: "GBP", value: "19.99", sku: "bundle" });
   const usAfter = await charge("2026-12-01T00:00:00Z", { package: "magicBundle", market: "us" });

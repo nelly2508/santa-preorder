@@ -15,6 +15,9 @@
       return { text: "Tap to play with sound", aria: "Play the video with sound", pressed: false, on: false };
     }
     if (muted) {
+      if (state && state.loud) {
+        return { text: "🔊 Hear Santa say a name", aria: "Hear Santa say a name", pressed: false, on: false };
+      }
       return { text: "Tap for sound", aria: "Turn the sound on", pressed: false, on: false };
     }
     return { text: "Sound on", aria: "Turn the sound off", pressed: true, on: true };

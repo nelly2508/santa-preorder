@@ -117,7 +117,7 @@ test("the sales page holds the dialog, and the video file is not in the first HT
     assert.doesNotMatch(source, /pushState|history\.back/);
 
     const pixel = fs.readFileSync(path.join(__dirname, "../public/js/meta-pixel.js"), "utf8");
-    assert.match(pixel, /function trackCustom\(name\)/);
+    assert.match(pixel, /function trackCustom\(name, params\)/);
     assert.match(pixel, /readConsent\(\) !== "yes"/);
     assert.match(pixel, /fbq\("trackCustom", name\)/);
     assert.match(pixel, /898274206954064/);

@@ -119,17 +119,17 @@ test("the server refuses checkout after 19 December, including rush, and redirec
   await withServer("2026-10-24T12:00:00Z", async (port) => {
     const early = await fetch(`http://127.0.0.1:${port}/order/pay?package=magicBundle`, { redirect: "manual" });
     assert.strictEqual(early.status, 302);
-    assert.strictEqual(early.headers.get("location"), "https://buy.stripe.com/5kQaEYfzNeFI4gq1fD1wY00");
+    assert.strictEqual(early.headers.get("location"), "https://buy.stripe.com/eVq5kE0ET2X0dR03nL1wY01");
     const single = await fetch(`http://127.0.0.1:${port}/order/pay?package=singleVideo`, { redirect: "manual" });
     assert.strictEqual(single.headers.get("location"), "https://buy.stripe.com/8x29AUdrFcxA28i6zX1wY02");
     const odd = await fetch(`http://127.0.0.1:${port}/order/pay?package=https://evil.example`, { redirect: "manual" });
-    assert.strictEqual(odd.headers.get("location"), "https://buy.stripe.com/5kQaEYfzNeFI4gq1fD1wY00");
+    assert.strictEqual(odd.headers.get("location"), "https://buy.stripe.com/eVq5kE0ET2X0dR03nL1wY01");
   });
 
   await withServer("2026-11-30T23:59:59Z", async (port) => {
     const early = await fetch(`http://127.0.0.1:${port}/order/pay?package=magicBundle`, { redirect: "manual" });
     assert.strictEqual(early.status, 302);
-    assert.strictEqual(early.headers.get("location"), "https://buy.stripe.com/5kQaEYfzNeFI4gq1fD1wY00");
+    assert.strictEqual(early.headers.get("location"), "https://buy.stripe.com/eVq5kE0ET2X0dR03nL1wY01");
     const single = await fetch(`http://127.0.0.1:${port}/order/pay?package=singleVideo`, { redirect: "manual" });
     assert.strictEqual(single.headers.get("location"), "https://buy.stripe.com/8x29AUdrFcxA28i6zX1wY02");
   });
@@ -182,7 +182,7 @@ test("the page copy uses the configured sibling price and the pay step", async (
       mentions >= 3,
       `expected the sibling rate on the one pricing line, the FAQ and the footer, found ${mentions}`
     );
-    assert.match(html, /2 children = £16\.99 \+ £11\.99/);
+    assert.match(html, /2 children = £19\.99 \+ £11\.99/);
     assert.match(html, /2 children = £14\.99 \+ £11\.99/);
     assert.match(html, /2 children = your video \+ £11\.99/);
     assert.match(html, /id="order-total"/);
@@ -410,12 +410,14 @@ test("the offer strip follows the clock and the order buttons stay plain", async
   }
 
   const early = await pageAt("2026-11-30T23:59:59Z", "/");
-  assert.match(early, /id="offer-banner"[^>]*data-choice-open[^>]*>Black Friday: early-bird price is back\. Magic bundle £16\.99 until Mon 30 Nov</);
-  assert.match(early, /id="hero-upsell"[^>]*>[^<]*just £2 more during early bird/);
+  assert.match(early, /id="offer-banner">Delivered within 48 hours of your order, whatever the date\. £19\.99</);
+  assert.doesNotMatch(early, /Black Friday|£16\.99/);
+  assert.match(early, /id="hero-upsell"[^>]*>[^<]*just £5 more/);
   const earlyUs = await pageAt("2026-11-30T23:59:59Z", "/us");
-  assert.match(earlyUs, /id="offer-banner"[^>]*data-choice-open[^>]*>Black Friday: early-bird price is back\. Magic bundle \$19\.99 until Mon 30 Nov</);
-  assert.match(earlyUs, /id="hero-upsell"[^>]*>[^<]*same price, more magic/i);
-  assert.match(earlyUs, /id="bundle-gap">[^<]*[Ss]ame price, more magic/);
+  assert.match(earlyUs, /id="offer-banner">Delivered within 48 hours of your order, whatever the date\. \$24\.99</);
+  assert.doesNotMatch(earlyUs, /Black Friday/);
+  assert.match(earlyUs, /id="hero-upsell"[^>]*>[^<]*just \$5 more/i);
+  assert.match(earlyUs, /id="bundle-gap">[^<]*[Jj]ust \$5 more/);
   assert.doesNotMatch(earlyUs, /id="bundle-gap" hidden/);
   assert.doesNotMatch(earlyUs, /£/);
   const standard = await pageAt("2026-12-01T00:00:00Z", "/");
@@ -444,7 +446,8 @@ test("Order now opens a choice, and the pricing cards still name a package", asy
     assert.match(hero, /data-choice-open/);
     assert.match(hero, />Order now$/);
     assert.doesNotMatch(hero, /data-pay|£|\$|early bird|48 hours/);
-    assert.match(html, /id="offer-banner"[^>]*data-choice-open[^>]*>Black Friday: early-bird price is back\. Magic bundle £16\.99 until Mon 30 Nov</);
+    assert.match(html, /id="offer-banner">Delivered within 48 hours of your order, whatever the date\. £19\.99</);
+    assert.doesNotMatch(html, /Black Friday|£16\.99/);
     assert.match(html, /data-price="from">£14\.99</);
     assert.match(html, /id="hero-delivery"/);
     assert.ok(html.indexOf('id="choose-bundle"') < html.indexOf('id="choose-video"'));

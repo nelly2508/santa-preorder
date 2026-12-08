@@ -32,11 +32,11 @@
    on Tally, never on the card page, and are deleted about 90 days after delivery.
 
    Early bird
-   magicBundleEarlyBird (£16.99) is the Black Friday price until the end of
-   Mon 30 Nov 2026 (earlyBirdEnds). From 1 Dec the Magic bundle buttons use
-   magicBundleFullPrice (£19.99). The switch is automatic. Set earlyBird to
-   false to end the £16.99 offer sooner. Single, sibling, sleigh and the
-   13 Dec Christmas week prices are unchanged.
+   The £16.99 Black Friday price has ended. earlyBird is false, so the
+   buttons use magicBundleFullPrice (£19.99) until the Christmas week
+   switch. The early price and earlyBirdEnds stay in this file so the old
+   phase can still be checked. Single, sibling, sleigh and the 13 Dec
+   Christmas week prices are unchanged.
 
    Late orders
    From 00:00 Europe/London on Sun 13 Dec 2026 the UK is on GMT, so the
@@ -52,12 +52,12 @@
    tallyOrderForm  — https://tally.so/r/Dq25LE
                      Hidden fields: order, children, rush, sleigh, package, email.
                      Preview link. The paid redirect fills them in.
-   tallyFreeVideo  — https://tally.so/r/aON07Z
-                     Email only, for the free "Santa's on his way" video.
-                     No child details and no order field.
+   tallyFreeVideo  — removed from the page. The address is kept so an old
+                     link in a sent email still resolves on Tally. The site
+                     does not offer that video.
    ============================================================================= */
 window.SANTA_CONFIG = {
-  earlyBird: true,
+  earlyBird: false,
   earlyBirdEnds: "2026-11-30T23:59:59+00:00",
   lateOrders: null,
   lateOrdersFrom: "2026-12-13T00:00:00Z",

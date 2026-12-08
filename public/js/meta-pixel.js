@@ -85,10 +85,20 @@
     if (raw == null || raw === "") return;
     var value = Number(raw);
     if (!Number.isFinite(value)) return;
-    fbq("track", "Purchase", {
+    var purchase = {
       value: value,
       currency: (document.body.getAttribute("data-purchase-currency") || CURRENCY).toUpperCase(),
-    });
+    };
+    var pageVariant = document.body.getAttribute("data-page");
+    if (pageVariant === "a" || pageVariant === "b") purchase.page_variant = pageVariant;
+    var sessionId = "";
+    try {
+      sessionId = new URLSearchParams(window.location.search).get("session_id") || "";
+    } catch (error) {
+      sessionId = "";
+    }
+    if (sessionId) fbq("track", "Purchase", purchase, { eventID: "ssm-" + sessionId });
+    else fbq("track", "Purchase", purchase);
   }
 
   function onCheckoutClick(event) {
@@ -100,7 +110,10 @@
     var orderButton = el.hasAttribute("data-pay");
     if (!toStripe && !orderButton) return;
     if (el.getAttribute("aria-disabled") === "true") return;
-    fbq("track", "InitiateCheckout", { currency: CURRENCY });
+    var checkout = { currency: CURRENCY };
+    var shownPage = document.body && document.body.getAttribute("data-page");
+    if (shownPage === "a" || shownPage === "b") checkout.page_variant = shownPage;
+    fbq("track", "InitiateCheckout", checkout);
   }
 
   function listenForCheckout() {
@@ -109,13 +122,14 @@
     document.addEventListener("click", onCheckoutClick, true);
   }
 
-  function trackCustom(name) {
+  function trackCustom(name, params) {
     if (pageMarket() === "us") {
       if (usOptedOut()) return;
     } else if (readConsent() !== "yes") return;
     if (typeof fbq !== "function") return;
     if (!name) return;
-    fbq("trackCustom", name);
+    if (params && typeof params === "object") fbq("trackCustom", name, params);
+    else fbq("trackCustom", name);
   }
 
   window.SANTA_PIXEL = { trackCustom: trackCustom };

@@ -77,13 +77,16 @@ test("the hero starts muted, and the sound button turns the sound on from the st
 });
 
 test("variant assignment is 50/50 and then sticky", () => {
-  assert.strictEqual(normaliseVariant("A"), "explainer");
+  assert.strictEqual(normaliseVariant("explainer"), "explainer");
+  assert.strictEqual(normaliseVariant("A"), "");
+  assert.strictEqual(normaliseVariant("b"), "");
   assert.strictEqual(normaliseVariant("parents-only"), "parents");
   assert.strictEqual(normaliseVariant("nope"), "");
   assert.strictEqual(assignVariant("", () => 0), "explainer");
   assert.strictEqual(assignVariant("", () => 0.5), "parents");
   assert.strictEqual(assignVariant("parents", () => 0), "parents");
-  assert.strictEqual(resolveVariant({ query: "b", cookie: "explainer", random: () => 0 }), "parents");
+  assert.strictEqual(resolveVariant({ query: "parents", cookie: "explainer", random: () => 0 }), "parents");
+  assert.strictEqual(resolveVariant({ query: "b", cookie: "explainer", random: () => 0 }), "explainer");
   assert.strictEqual(resolveVariant({ cookie: "explainer", random: () => 0.9 }), "explainer");
   assert.strictEqual(resolveVariant({ random: () => 0.9 }), "parents");
 });
@@ -176,12 +179,12 @@ test("view, order tap, example tap and checkout are counted per variant", async 
     stripe: {
       paymentLinks: {
         async list() {
-          return { data: [{ id: "plink_uk", url: "https://buy.stripe.com/5kQaEYfzNeFI4gq1fD1wY00" }], has_more: false };
+          return { data: [{ id: "plink_uk", url: "https://buy.stripe.com/eVq5kE0ET2X0dR03nL1wY01" }], has_more: false };
         },
         async retrieve() {
           return {
             id: "plink_uk",
-            url: "https://buy.stripe.com/5kQaEYfzNeFI4gq1fD1wY00",
+            url: "https://buy.stripe.com/eVq5kE0ET2X0dR03nL1wY01",
             currency: "gbp",
             metadata: { package: "bundle_early_bird" },
             line_items: { data: [{ price: { id: "price_bundle", currency: "gbp", unit_amount: 1699 }, quantity: 1 }] },

@@ -415,7 +415,7 @@ test("GET /order/continue sends the customer on to Tally, and the homepage still
     assert.match(pixelJs, /898274206954064/);
     assert.match(pixelJs, /fbq\("track", "PageView"\)/);
     assert.match(pixelJs, /fbq\("track", "ViewContent"/);
-    assert.match(pixelJs, /fbq\("track", "InitiateCheckout", \{ currency: CURRENCY \}\)/);
+    assert.match(pixelJs, /fbq\("track", "InitiateCheckout", checkout\)/);
     assert.match(pixelJs, /fbq\("track", "Purchase"/);
     assert.match(pixelJs, /data-sales-page/);
     assert.match(pixelJs, /buy\.stripe\.com/);

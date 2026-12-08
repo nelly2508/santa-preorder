@@ -19,7 +19,7 @@
 </head>
 <body data-sales-page>
   <a class="skip" href="#main">Skip to content</a>
-  <button type="button" class="offer-banner" id="offer-banner" data-choice-open>Black Friday: early-bird price is back. Magic bundle £16.99 until Mon 30 Nov</button>
+  <button type="button" class="offer-banner" id="offer-banner">Delivered within 48 hours of your order, whatever the date. Magic bundle £19.99</button>
 
   <header class="site-header">
     <a class="logo" href="#top">
@@ -34,6 +34,7 @@
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
     </nav>
+    <button type="button" class="btn header-order" data-choice-open>Order now</button>
     <p class="ai-pill">Made with AI · Checked by a human elf</p>
   </header>
 
@@ -76,6 +77,7 @@
             </p>
             <button type="button" class="btn hero-cta" id="hero-order" data-choice-open>Order now</button>
           </div>
+          <p class="buy-guarantee only-b"><a href="#promise">Love it or your money back — wrong name remade free within 24 hours.</a></p>
           <p class="fold-trust" id="hero-delivery">Delivered within 48 hours of your order, whatever the date.</p>
         </div>
         <p class="hero-reassure fold-reassure">No app · No subscription · No photos of your child · Love it, or your money back.</p>
@@ -87,12 +89,7 @@
         </ul>
         <p class="hero-upsell" id="hero-upsell">The Magic bundle adds a letter, a Nice List certificate and a named sleigh video.</p>
         <button type="button" class="btn btn-see" id="see-example">See an example</button>
-        <figure class="parent-quote">
-          <blockquote>
-            <p>“My two little ones both ask if Santa will remember them. When he says their name, they’ll be so excited.”</p>
-          </blockquote>
-          <figcaption>— Emily, Pontefract</figcaption>
-        </figure>
+        <div id="hero-review"></div>
         <figure class="hero-figure">
           <div class="hero-frame">
             <img data-src="assets/fireside.webp" width="1152" height="864" alt="Illustrated Santa in a green armchair, reading a letter beside a lit fire" decoding="async">
@@ -201,14 +198,15 @@
       <div class="wrap">
         <p class="kicker">Pricing</p>
         <h2 id="pricing-heading">Pay now. Delivered within 48 hours.</h2>
-        <p class="lede js-price-switch" data-before-late>Delivered within 48 hours of your order, whatever the date. Black Friday early-bird price until Mon 30 Nov, then the standard price. From Sun 13 Dec the Christmas week price applies. That is not a faster delivery. Orders close Sat 19 Dec at 23:59 UK.</p>
+        <p class="lede js-price-switch" data-before-late>Magic bundle £19.99, video £14.99. From Sun 13 Dec the Christmas week price applies (£24.98 / £19.98). Orders close Sat 19 Dec at 23:59 UK.</p>
+        <p class="order-countdown only-b" id="pricing-countdown"></p>
         <p class="lede" data-late-only hidden>Delivered within 48 hours of your order, whatever the date. The Christmas week price applies from Sun 13 Dec. It is the same delivery, not a faster one. Orders close Sat 19 Dec at 23:59 UK.</p>
 
         <div class="price-grid">
           <article class="price-card price-card--lead">
             <div class="ribbons">
               <p class="ribbon">Lead offer</p>
-              <p class="ribbon ribbon-gold" data-early-only>Early bird</p>
+              <p class="ribbon ribbon-gold" data-early-only hidden>Early bird</p>
             </div>
             <h3>Magic bundle</h3>
             <ul class="ticks">
@@ -218,13 +216,14 @@
               <li>Nice List certificate</li>
             </ul>
             <p class="price">
-              <strong data-price="bundle">£16.99</strong>
-              <span data-early-only>early bird</span>
+              <strong data-price="bundle">£19.99</strong>
+              <span data-early-only hidden>early bird</span>
               <span data-late-only hidden>Christmas week price</span>
             </p>
-            <p class="price-after" data-early-only><span data-config-price="magicBundleFull">£19.99</span> after Mon 30 Nov</p>
+            <p class="price-after" data-early-only hidden><span data-config-price="magicBundleFull">£19.99</span> after Mon 30 Nov</p>
             <p class="bundle-gap" id="bundle-gap" hidden></p>
-            <button type="button" class="btn" data-pay="magicBundle" data-package="magicBundle" data-choice-open data-label="bundle">Order the Magic bundle — £16.99 early bird</button>
+            <button type="button" class="btn" data-pay="magicBundle" data-package="magicBundle" data-choice-open data-label="bundle">Order the Magic bundle — £19.99</button>
+            <p class="buy-guarantee only-b"><a href="#promise">Love it or your money back — wrong name remade free within 24 hours.</a></p>
           </article>
 
           <article class="price-card">
@@ -240,8 +239,10 @@
               <span data-late-only hidden>Christmas week price</span>
             </p>
             <button type="button" class="btn btn-pine" data-pay="singleVideo" data-package="singleVideo" data-choice-open>Order the single video — £14.99</button>
+            <p class="buy-guarantee only-b"><a href="#promise">Love it or your money back — wrong name remade free within 24 hours.</a></p>
           </article>
         </div>
+        <div id="pricing-review"></div>
       </div>
     </section>
 
@@ -343,8 +344,7 @@
       <div class="wrap final-inner">
         <h2>Your child's name. By the fire. Before Christmas.</h2>
         <button type="button" class="btn" id="final-order" data-choice-open>Order now</button>
-        <p class="not-ready">Not ready? <a class="text-link" data-link="free" href="#order">Get the free “Santa's on his way” video</a></p>
-        <p class="fine">Email only. No child details. Videos are AI-generated.</p>
+        <p class="buy-guarantee only-b"><a href="#promise">Love it or your money back — wrong name remade free within 24 hours.</a></p>
       </div>
     </section>
 
@@ -362,7 +362,7 @@
         <p>From you, the buyer: your name, email and order details. PayPal handles the payment; we never see your card. About your child, only what you type on the order form: first name and how to say it, age or another detail you choose to give, one good deed, one wish, a short personal message, and who it's from and where they live (town or country only). We never ask for photos, surnames, schools or addresses.</p>
 
         <h3>Why</h3>
-        <p>To make and deliver the video you've ordered. Lawful basis: contract with you. We also keep a basic sales record because tax law says so, and we only send optional news if you tick the box on the free-video form. The <a href="/privacy">privacy policy</a> lists every purpose and lawful basis.</p>
+        <p>To make and deliver the video you've ordered. Lawful basis: contract with you. We also keep a basic sales record because tax law says so. The <a href="/privacy">privacy policy</a> lists every purpose and lawful basis.</p>
 
         <h3>Who helps us</h3>
         <p>PayPal (payments), Tally (order form), Railway (this website), ElevenLabs and other AI voice and video tools, our email provider and our file host. They act for us under contract. Some are outside the UK, under the safeguards in the <a href="/privacy">privacy policy</a>. We run Meta ads, and we use Microsoft Clarity to see how this page is used. Both load only with your consent, and neither gets your child's details.</p>
@@ -393,7 +393,7 @@
         <button type="button" class="footer-choice us-only" id="us-do-not-sell">Do Not Sell or Share My Personal Information</button>
       </nav>
       <div class="terms-blurb">
-        <p>Prices in pounds sterling. No VAT is charged. Black Friday early-bird price: Magic bundle <span data-config-price="magicBundleEarly">£16.99</span> until Mon 30 Nov 2026, then the Magic bundle is <span data-config-price="magicBundleFull">£19.99</span> and the single video is <span data-config-price="singleVideo">£14.99</span>. From Sun 13 Dec 2026 the Christmas week price applies: the Magic bundle is <span data-config-price="magicBundleLate">£24.98</span> and the single video is <span data-config-price="singleVideoLate">£19.98</span>. That price is not a faster delivery. A sibling is <span data-sibling-rate>+£11.99 per extra child (up to 4 siblings)</span>. A named sleigh on the single video is +<span data-config-price="namedSleigh">£4.99</span>. Delivered within 48 hours of your order, whatever the date. Orders close Sat 19 Dec at 23:59 UK.</p>
+        <p>Prices in pounds sterling. No VAT is charged. The Magic bundle is <span data-config-price="magicBundleFull">£19.99</span> and the single video is <span data-config-price="singleVideo">£14.99</span>. From Sun 13 Dec 2026 the Christmas week price applies: the Magic bundle is <span data-config-price="magicBundleLate">£24.98</span> and the single video is <span data-config-price="singleVideoLate">£19.98</span>. That price is not a faster delivery. A sibling is <span data-sibling-rate>+£11.99 per extra child (up to 4 siblings)</span>. A named sleigh on the single video is +<span data-config-price="namedSleigh">£4.99</span>. Delivered within 48 hours of your order, whatever the date. Orders close Sat 19 Dec at 23:59 UK.</p>
         <p>The 48 hours start when we have both the payment and the completed order form. We do not ask you to give up your right to cancel. If the video is not with you within 48 hours, you get a full refund. The Nice List Promise still applies. Videos are AI-generated. A human elf checks every one.</p>
       </div>
     </div>
@@ -406,7 +406,9 @@
       <div class="order-sheet-body">
         <button type="button" class="order-sheet-close" id="choice-close">Close</button>
         <h2 id="choice-title">Your Santa video</h2>
+        <p class="order-countdown only-b" id="sheet-countdown"></p>
         <p class="choice-lead">Pay now. Tell us their name straight after.</p>
+        <div id="sheet-review"></div>
         <div class="sheet-choices" role="radiogroup" aria-label="Choose your gift">
           <label class="sheet-choice sheet-choice--lead is-selected">
             <input type="radio" name="santa-package" id="choose-bundle" value="magicBundle" checked>
@@ -418,7 +420,7 @@
               </span>
               <span class="sheet-choice-detail">Video, named sleigh video, letter, Nice List certificate</span>
             </span>
-            <span class="sheet-choice-price"><strong data-price="bundle">£16.99</strong></span>
+            <span class="sheet-choice-price"><strong data-price="bundle">£19.99</strong></span>
           </label>
           <label class="sheet-choice">
             <input type="radio" name="santa-package" id="choose-video" value="singleVideo">
@@ -446,7 +448,7 @@
         <div class="sibling-faces" id="sibling-faces" aria-hidden="true"></div>
         <p class="sheet-extra" id="extra-child-line"><span data-extra="magicBundle">Each extra child gets the full bundle, </span><span data-extra="singleVideo">Each extra child gets the same video, </span><span data-sibling-rate>+£11.99 per extra child (up to 4 siblings)</span>.</p>
         <p class="sheet-examples" hidden>
-          <span data-two-children="magicBundle">2 children = £16.99 + £11.99</span>
+          <span data-two-children="magicBundle">2 children = £19.99 + £11.99</span>
           <span data-two-children="singleVideo" hidden>2 children = £14.99 + £11.99</span>
           <span data-two-children="video" hidden>2 children = your video + £11.99</span>
         </p>
@@ -457,9 +459,11 @@
       <div class="order-sheet-pay">
         <p class="sheet-total" id="order-total">
           <span>Total</span>
-          <strong id="order-total-amount">£16.99</strong>
+          <strong id="order-total-amount">£19.99</strong>
         </p>
-        <p class="visually-hidden" id="chosen-package" role="status" aria-live="polite">Total <span id="chosen-price">£16.99</span> for the <span id="chosen-name">Magic bundle</span>.</p>
+        <p class="delivery-by only-b" id="delivery-by"></p>
+        <p class="delivery-start only-b" id="delivery-start">The 48 hours start once we've got your payment and your completed order form.</p>
+        <p class="visually-hidden" id="chosen-package" role="status" aria-live="polite">Total <span id="chosen-price">£19.99</span> for the <span id="chosen-name">Magic bundle</span>.</p>
         <div class="paypal-slot" id="paypal-slot">
           <div class="paypal-skeleton" id="paypal-skeleton" hidden aria-hidden="true">
             <span></span>
@@ -494,7 +498,8 @@
   </dialog>
 
   <div class="us-order-bar">
-    <button type="button" class="btn" data-choice-open>Order now</button>
+    <button type="button" class="btn" id="sticky-order" data-choice-open>Order now</button>
+    <p class="buy-guarantee only-b"><a href="#promise">Love it or your money back — wrong name remade free within 24 hours.</a></p>
   </div>
   <script src="js/config.js"></script>
   <script src="js/checkout-choice.js"></script>
