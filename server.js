@@ -13,7 +13,7 @@ const { publicOrigin, createCheckoutSession } = require("./lib/checkout-session"
 const { paymentProvider, paypalEnv, createPaypalOrder, capturePaypalOrder, fulfilStoredOrder, handlePaypalWebhook } = require("./lib/paypal");
 const { applyUsHtml } = require("./lib/us-page");
 const { COOKIE, applyHeroFilm, applyHeroSample, normaliseVariant, readCookie, resolveVariant, variantCookie } = require("./lib/hero-variant");
-const { COOKIE: PAGE_COOKIE, applyPageCopy, normalisePage, pageCookie, resolvePage } = require("./lib/page-variant");
+const { COOKIE: PAGE_COOKIE, applyPageCopy, clearPageCookie, normalisePage } = require("./lib/page-variant");
 const { isPaypalOrderId, createOrderStore } = require("./lib/paypal-orders");
 const { sessionForPaidOrder } = require("./lib/quote");
 const crypto = require("crypto");
@@ -717,13 +717,11 @@ function handleFunnelEvent(req, res, funnel, countryOf) {
   });
 }
 
-// A UK event with no page still belongs to A. That is what the page shows
-// when the share is 0 and the browser has no ssmn_page cookie yet.
-// A posted page or the cookie wins. US stays blank: it is not in the test.
+// The UK page is B for everyone, including a posted "a" or an old cookie.
+// The US page is not in that test, so it keeps whatever page was posted.
 function pageOnEvent(posted, req, market) {
-  const named = normalisePage(posted) || normalisePage(readCookie(req && req.headers && req.headers.cookie, PAGE_COOKIE));
-  if (named) return named;
-  return market === "us" ? "" : "a";
+  if (market !== "us") return "b";
+  return normalisePage(posted) || normalisePage(readCookie(req && req.headers && req.headers.cookie, PAGE_COOKIE));
 }
 
 function escapeHtml(value) {
@@ -989,7 +987,6 @@ function createServer(options = {}) {
     const pageMarket = salesMarket(url.pathname);
     let pageVariant = "";
     let pageCopy = "";
-    let writePageCookie = false;
     const bot = isBot(req);
     const keepUk = wantsUkMarket(req, url);
     // US visitors on the UK homepage go to the dollar page. The query string
@@ -1025,16 +1022,9 @@ function createServer(options = {}) {
         query: filmQuery,
         cookie: readCookie(req.headers.cookie, COOKIE),
       });
-      if (pageMarket === "uk") {
-        const decided = resolvePage({
-          query: rawVariant,
-          cookie: readCookie(req.headers.cookie, PAGE_COOKIE),
-          share: env.PAGE_B_SHARE,
-          assign: !bot && !prefetch,
-        });
-        pageCopy = decided.page;
-        writePageCookie = !bot && !prefetch && decided.write;
-      }
+      // UK is the audit page for every visitor. ?variant=a, an old
+      // ssmn_page=a cookie, and crawlers all get B. /us is left as it is.
+      if (pageMarket === "uk") pageCopy = "b";
       if (!prefetch && !bot) {
         try {
           if (pageMarket === "uk") visits.record(url);
@@ -1354,7 +1344,7 @@ function createServer(options = {}) {
         const cookies = [];
         const baked = variantCookie(pageVariant, cookieIsSecure(req));
         if (baked) cookies.push(baked);
-        if (writePageCookie) cookies.push(pageCookie(pageCopy, cookieIsSecure(req)));
+        if (pageMarket === "uk") cookies.push(clearPageCookie(cookieIsSecure(req)));
         if (pageMarket === "uk" && keepUk) cookies.push(marketChoiceCookie(cookieIsSecure(req)));
         assignSetCookie(headers, cookies);
         send(res, 200, decorateSalesHtml(html, env, closed, cspNonce(res), pageVariant, pageMarket, pageCopy), headers, req.method);

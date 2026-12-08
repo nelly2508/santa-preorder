@@ -126,8 +126,7 @@ test("the US page is reachable, quiet, and does not steal the UK homepage", asyn
     assert.doesNotMatch(ukHtml, /Personalized with your child's name/);
     assert.match(ukHtml, /class="us-order-bar"/);
     const ukBar = ukHtml.slice(ukHtml.indexOf('class="us-order-bar"'), ukHtml.indexOf("js/config.js"));
-    assert.match(ukBar, />Order now</);
-    assert.doesNotMatch(ukBar, /\$|£/);
+    assert.match(ukBar, />Magic bundle £19\.99 — Order now</);
     assert.match(ukHtml, /id="cookie-settings"/);
     assert.match(ukHtml, /id="us-do-not-sell"/);
 

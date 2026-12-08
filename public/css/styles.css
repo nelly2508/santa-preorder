@@ -1444,7 +1444,67 @@ body.order-in-view .us-order-bar { display: none !important; }
 }
 
 #paypal-buttons {
-  min-height: 7.5rem;
+  min-height: 0;
+}
+
+.card-checkout {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.card-kicker {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.card-note {
+  margin: 0 0 0.2rem;
+  color: var(--pine);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.card-fields {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.card-fields-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+
+#card-name,
+#card-number,
+#card-expiry,
+#card-cvv {
+  min-height: 2.75rem;
+}
+
+.card-pay {
+  margin-top: 0.15rem;
+  min-height: 3.1rem;
+  font-size: 1.15rem;
+}
+
+.paypal-secondary-label {
+  margin: 0.75rem 0 0.3rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+#paypal-only {
+  max-width: 16rem;
+  margin: 0 auto;
+}
+
+@media (max-width: 380px) {
+  .card-fields-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 #pay-extra {
