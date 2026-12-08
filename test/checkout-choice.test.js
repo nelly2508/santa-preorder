@@ -197,7 +197,7 @@ test("the page copy uses the configured sibling price and the pay step", async (
     assert.match(html, /id="children-less"/);
     assert.doesNotMatch(html, /id="add-sibling"/);
     assert.match(html, /class="promise-line"/);
-    assert.match(html, /Nice List Promise<\/a>: love it or your money back/);
+    assert.match(html, /Love it or your money back — wrong name remade free within 24 hours/);
     assert.doesNotMatch(html, /tap ‘Details’|tap 'Details'|top right/);
     const pay = html.match(/<a[^>]*id="pay-continue"[^>]*>/)[0];
     assert.match(pay, /aria-disabled="false"/);
@@ -250,7 +250,7 @@ test("the page copy uses the configured sibling price and the pay step", async (
     assert.match(mainJs, /renderFaces\(siblings \+ 1,/);
     assert.doesNotMatch(mainJs, /renderFaces\(siblings,/);
     assert.match(mainJs, /preventScroll:\s*true/);
-    const paypalClick = mainJs.slice(mainJs.indexOf("onClick:"), mainJs.indexOf("createOrder:"));
+    const paypalClick = mainJs.slice(mainJs.indexOf("function markPayClick"), mainJs.indexOf("function createPaypalOrder"));
     assert.match(paypalClick, /recordPayClick\(\)/);
     assert.doesNotMatch(paypalClick, /order_tap|recordOrderTap/);
   } finally {
@@ -410,9 +410,9 @@ test("the offer strip follows the clock and the order buttons stay plain", async
   }
 
   const early = await pageAt("2026-11-30T23:59:59Z", "/");
-  assert.match(early, /id="offer-banner">Delivered within 48 hours of your order, whatever the date\. £19\.99</);
+  assert.match(early, /id="offer-banner"[^>]*data-choice-open[^>]*>Orders close Sat 19 Dec at 23:59 — Magic bundle £19\.99 until Sun 13 Dec, then £24\.98\.</);
   assert.doesNotMatch(early, /Black Friday|£16\.99/);
-  assert.match(early, /id="hero-upsell"[^>]*>[^<]*just £5 more/);
+  assert.match(early, /id="hero-upsell"[^>]*>[^<]*[Jj]ust £5 more gets the named sleigh video, the letter and the Nice List certificate/);
   const earlyUs = await pageAt("2026-11-30T23:59:59Z", "/us");
   assert.match(earlyUs, /id="offer-banner">Delivered within 48 hours of your order, whatever the date\. \$24\.99</);
   assert.doesNotMatch(earlyUs, /Black Friday/);
@@ -422,10 +422,10 @@ test("the offer strip follows the clock and the order buttons stay plain", async
   assert.doesNotMatch(earlyUs, /£/);
   const standard = await pageAt("2026-12-01T00:00:00Z", "/");
   const standardBanner = standard.match(/id="offer-banner"[^>]*>[^<]*/)[0];
-  assert.match(standardBanner, />Delivered within 48 hours of your order, whatever the date\. £19\.99$/);
-  assert.doesNotMatch(standardBanner, /data-choice-open/);
+  assert.match(standardBanner, />Orders close Sat 19 Dec at 23:59 — Magic bundle £19\.99 until Sun 13 Dec, then £24\.98\.$/);
+  assert.match(standardBanner, /data-choice-open/);
   assert.match(standard, /id="hero-order"[^>]*>Order now</);
-  assert.doesNotMatch(standardBanner, /Black Friday|Early bird pricing ends 15 Nov|data-choice-open/);
+  assert.doesNotMatch(standardBanner, /Black Friday|Early bird pricing ends 15 Nov/);
   const late = await pageAt("2026-12-13T00:00:00Z", "/us");
   assert.match(late, /id="offer-banner">Delivered within 48 hours of your order, whatever the date\. \$29\.98</);
   assert.match(late, /class="us-order-bar"[\s\S]*?>Order now</);
@@ -446,7 +446,7 @@ test("Order now opens a choice, and the pricing cards still name a package", asy
     assert.match(hero, /data-choice-open/);
     assert.match(hero, />Order now$/);
     assert.doesNotMatch(hero, /data-pay|£|\$|early bird|48 hours/);
-    assert.match(html, /id="offer-banner">Delivered within 48 hours of your order, whatever the date\. £19\.99</);
+    assert.match(html, /id="offer-banner"[^>]*data-choice-open[^>]*>Orders close Sat 19 Dec at 23:59 — Magic bundle £19\.99 until Sun 13 Dec, then £24\.98\.</);
     assert.doesNotMatch(html, /Black Friday|£16\.99/);
     assert.match(html, /data-price="from">£14\.99</);
     assert.match(html, /id="hero-delivery"/);

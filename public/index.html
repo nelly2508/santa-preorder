@@ -469,7 +469,24 @@
             <span></span>
             <span></span>
           </div>
-          <div id="paypal-buttons" hidden></div>
+          <div id="paypal-buttons" hidden>
+            <div id="card-checkout" class="card-checkout">
+              <p class="card-kicker">Debit or Credit Card</p>
+              <p class="card-note">No PayPal account required</p>
+              <div id="card-fields" class="card-fields">
+                <div id="card-name"></div>
+                <div id="card-number"></div>
+                <div class="card-fields-row">
+                  <div id="card-expiry"></div>
+                  <div id="card-cvv"></div>
+                </div>
+                <button type="button" class="btn card-pay" id="card-pay">Pay £19.99</button>
+              </div>
+              <div id="card-button" hidden></div>
+            </div>
+            <p class="paypal-secondary-label">Or use a PayPal account</p>
+            <div id="paypal-only"></div>
+          </div>
         </div>
         <a class="btn btn-pay" id="pay-continue" href="#checkout" aria-disabled="false">Pay with PayPal or card</a>
         <p class="pay-label" id="pay-label" hidden>Pay with PayPal or card</p>

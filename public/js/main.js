@@ -290,6 +290,8 @@
       if (amount && amount.total) {
         totalAmount.textContent = amount.total;
         if (chosenPrice) chosenPrice.textContent = amount.total;
+        const cardPay = document.getElementById("card-pay");
+        if (cardPay) cardPay.textContent = `Pay ${amount.total}`;
       }
     }
 
@@ -342,7 +344,7 @@
           "client-id": clientId,
           currency: payCurrency,
           intent: "capture",
-          components: "buttons",
+          components: "buttons,card-fields",
           "enable-funding": "card",
           "disable-funding": "paylater,venmo,credit",
         });
@@ -369,7 +371,7 @@
         return;
       }
       if (continueLink) continueLink.hidden = true;
-      if (payLabel) payLabel.hidden = false;
+      if (payLabel) payLabel.hidden = true;
       if (paypalSlot) paypalSlot.hidden = false;
       if (paypalRendered || paypalLoading) return;
       showPaypalNote("");
@@ -380,47 +382,53 @@
         if (!paypalSlot || paypalRendered) return;
         showPaypalNote("");
         paypalRendered = true;
-        const rendered = paypal.Buttons({
-          style: { layout: "vertical", shape: "rect", label: "paypal" },
-          onClick: (data, actions) => {
-            recordPayClick();
-            document.dispatchEvent(new Event("santa-pay"));
-            if (window.fbq) {
-              window.fbq("track", "InitiateCheckout", {
-                currency: payCurrency,
-                page_variant: pageName(),
-              });
-            }
-            return actions.resolve();
-          },
-          createOrder: () => {
-            const utm = currentUtm();
-            return fetch("/api/paypal/orders", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              credentials: "omit",
-              cache: "no-store",
-              body: JSON.stringify({
-                package: selectedKey,
-                siblings,
-                sleigh: !!(sleighBox && sleighBox.checked && selectedKey === "singleVideo"),
-                utm_source: utm.utm_source,
-                utm_campaign: utm.utm_campaign,
-                utm_content: utm.utm_content,
-                market: marketUs ? "us" : "uk",
-                variant: pageVariant(),
-                page: pageName(),
-              }),
-            }).then(async (res) => {
-              const payload = await res.json().catch(() => ({}));
-              if (!res.ok || !payload.id) {
-                showPaypalNote(payload.error || paypalMessage);
-                throw new Error("create");
-              }
-              return payload.id;
+        const cardFieldsBox = document.getElementById("card-fields");
+        const cardButton = document.getElementById("card-button");
+        const paypalOnly = document.getElementById("paypal-only");
+        const cardPay = document.getElementById("card-pay");
+
+        function markPayClick(actions) {
+          recordPayClick();
+          document.dispatchEvent(new Event("santa-pay"));
+          if (window.fbq) {
+            window.fbq("track", "InitiateCheckout", {
+              currency: payCurrency,
+              page_variant: pageName(),
             });
-          },
-          onApprove: (data) => fetch(`/api/paypal/orders/${encodeURIComponent(data.orderID)}/capture`, {
+          }
+          return actions && actions.resolve ? actions.resolve() : undefined;
+        }
+
+        function createPaypalOrder() {
+          const utm = currentUtm();
+          return fetch("/api/paypal/orders", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "omit",
+            cache: "no-store",
+            body: JSON.stringify({
+              package: selectedKey,
+              siblings,
+              sleigh: !!(sleighBox && sleighBox.checked && selectedKey === "singleVideo"),
+              utm_source: utm.utm_source,
+              utm_campaign: utm.utm_campaign,
+              utm_content: utm.utm_content,
+              market: marketUs ? "us" : "uk",
+              variant: pageVariant(),
+              page: pageName(),
+            }),
+          }).then(async (res) => {
+            const payload = await res.json().catch(() => ({}));
+            if (!res.ok || !payload.id) {
+              showPaypalNote(payload.error || paypalMessage);
+              throw new Error("create");
+            }
+            return payload.id;
+          });
+        }
+
+        function approvePaypalOrder(data) {
+          return fetch(`/api/paypal/orders/${encodeURIComponent(data.orderID)}/capture`, {
             method: "POST",
             credentials: "omit",
             cache: "no-store",
@@ -440,14 +448,75 @@
             }
             firePurchase(data && data.orderID);
             window.location.assign(payload.continueUrl);
-          }),
+          });
+        }
+
+        const paymentHandlers = {
+          createOrder: createPaypalOrder,
+          onApprove: approvePaypalOrder,
           onCancel: () => {
             showPaypalNote("Payment cancelled. You can try again when you're ready.");
           },
           onError: () => {
             showPaypalNote("The payment did not complete. Please try again, or email hello@santasaysmyname.com.");
           },
-        }).render(paypalSlot);
+        };
+
+        // Card first, inside this sheet. PayPal's own card fields stay open
+        // so the buyer sees the total and pays without a PayPal login.
+        // If this account cannot use those fields, the card button is the
+        // same PayPal card route, still above the gold PayPal button.
+        let cardReady = false;
+        if (paypal.CardFields && cardFieldsBox) {
+          const fields = paypal.CardFields({
+            ...paymentHandlers,
+            style: {
+              input: {
+                "font-size": "16px",
+                "font-family": "Outfit, Avenir Next, Segoe UI, sans-serif",
+                color: "#24160f",
+              },
+              ".invalid": { color: "#c8102e" },
+            },
+          });
+          if (fields.isEligible()) {
+            cardReady = true;
+            fields.NameField().render("#card-name");
+            fields.NumberField().render("#card-number");
+            fields.ExpiryField().render("#card-expiry");
+            fields.CVVField().render("#card-cvv");
+            if (cardPay) {
+              cardPay.addEventListener("click", () => {
+                markPayClick();
+                fields.submit().catch(() => {
+                  showPaypalNote("Check the card details and try again.");
+                });
+              });
+            }
+          }
+        }
+        if (!cardReady && cardFieldsBox) cardFieldsBox.hidden = true;
+        if (!cardReady && cardButton && paypal.FUNDING && paypal.Buttons) {
+          const cardButtons = paypal.Buttons({
+            ...paymentHandlers,
+            fundingSource: paypal.FUNDING.CARD,
+            style: { shape: "rect", height: 48, label: "pay", color: "black" },
+            onClick: (data, actions) => markPayClick(actions),
+          });
+          if (cardButtons.isEligible()) {
+            cardButton.hidden = false;
+            cardButtons.render(cardButton);
+          }
+        }
+        const paypalButtons = paypal.Buttons({
+          ...paymentHandlers,
+          fundingSource: paypal.FUNDING.PAYPAL,
+          style: { shape: "rect", height: 36, label: "paypal", color: "gold", layout: "horizontal" },
+          onClick: (data, actions) => markPayClick(actions),
+        });
+        const rendered = paypalButtons.isEligible()
+          ? paypalButtons.render(paypalOnly || paypalSlot)
+          : Promise.resolve();
         Promise.resolve(rendered).then(() => {
           setPaypalSkeleton(false);
         }).catch(() => {

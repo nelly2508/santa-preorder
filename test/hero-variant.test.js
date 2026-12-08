@@ -120,7 +120,11 @@ test("both sales pages keep the assigned film below the name sample", async () =
       assert.doesNotMatch(hero, /<source/);
       assert.doesNotMatch(hero, /santa-preview|exit-sales/);
       assert.match(explainerHtml, new RegExp(DELIVERY.replace(/[.]/g, "\\.")));
-      assert.match(explainerHtml, /id="see-example"[^>]*>See an example</);
+      if (pathName === "/us") {
+        assert.match(explainerHtml, /id="see-example"[^>]*>See an example</);
+      } else {
+        assert.match(explainerHtml, /id="see-example"[^>]*>Watch how it works \(1 min\)</);
+      }
       assert.ok(explainerHtml.indexOf('id="hear-santa"') < explainerHtml.indexOf('id="hero-order"'));
       assert.ok(explainerHtml.indexOf('id="hero-order"') < explainerHtml.indexOf('id="see-example"'));
       assert.ok(explainerHtml.indexOf('id="hear-santa"') < explainerHtml.indexOf('id="hero-film"'));
@@ -136,9 +140,14 @@ test("both sales pages keep the assigned film below the name sample", async () =
       assert.match(sampleOpen, /poster="\/assets\/hero-sample-poster\.webp"/);
       assert.match(explainerHtml, new RegExp(`<source src="/assets/${heroFile}\\.mp4"`));
       assert.doesNotMatch(explainerHtml, /santa-preview\.vtt/);
-      assert.match(explainerHtml, /id="hero-sound"[^>]*aria-label="Turn the sound on"/);
-      assert.match(explainerHtml, /<span class="fold-sound-label">Tap for sound<\/span>/);
-      assert.doesNotMatch(explainerHtml, /Hear Santa say a name/);
+      if (pathName === "/us") {
+        assert.match(explainerHtml, /id="hero-sound"[^>]*aria-label="Turn the sound on"/);
+        assert.match(explainerHtml, /<span class="fold-sound-label">Tap for sound<\/span>/);
+        assert.doesNotMatch(explainerHtml, /Hear Santa say a name/);
+      } else {
+        assert.match(explainerHtml, /id="hero-sound"[^>]*aria-label="Hear Santa say a name"/);
+        assert.match(explainerHtml, /Hear Santa say a name/);
+      }
       assert.doesNotMatch(explainerHtml, /fictional name/i);
       assert.doesNotMatch(explainerHtml, /etsy/i);
 

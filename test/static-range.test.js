@@ -153,11 +153,11 @@ test("the homepage hero autoplays muted with a sound button, and the order butto
     assert.match(sampleOpen, /poster="\/assets\/hero-sample-poster\.webp"/);
     assert.match(html, /<source src="\/assets\/hero-sample-uk\.mp4"/);
     assert.doesNotMatch(html, /santa-preview\.vtt/);
-    assert.match(html, /<button type="button" class="fold-sound" id="hero-sound"[^>]*aria-label="Turn the sound on"/);
-    assert.match(html, />Tap for sound</);
+    assert.match(html, /<button type="button" class="fold-sound" id="hero-sound"[^>]*aria-label="Hear Santa say a name"/);
+    assert.match(html, />🔊 Hear Santa say a name</);
     assert.match(html, /width="1080"/);
     assert.match(html, /height="1350"/);
-    assert.doesNotMatch(html, /Hear Santa say a name/);
+    assert.match(html, /Hear Santa say a name/);
     assert.doesNotMatch(html, /fictional name/i);
     assert.match(html, /<link rel="preload" as="image" href="\/assets\/hero-sample-poster\.webp" fetchpriority="high">/);
     assert.strictEqual((html.match(/fetchpriority="high"/g) || []).length, 1);
@@ -171,7 +171,8 @@ test("the homepage hero autoplays muted with a sound button, and the order butto
     assert.match(html, /Santa says your child's name, in a video made just for them\./);
     assert.match(html, /A one-minute fireside video with their name, a good deed and a wish\. In your inbox within 48 hours\./);
     assert.match(html, /No app · No subscription · No photos of your child · Love it, or your money back\./);
-    assert.doesNotMatch(html, /Emily, Pontefract|My two little ones both ask|Tracey S/);
+    assert.doesNotMatch(html, /Emily, Pontefract|My two little ones both ask/);
+    assert.match(html, /Tracey S/);
     assert.match(
       html,
       /A quick hello from Santa\. The film you order says your child's name, a good deed and a wish\./
