@@ -59,7 +59,9 @@ test("US prices follow the UK early-bird clock and the standard bundle is $24.99
     earlyBirdEnds: config.earlyBirdEnds,
     lateOrdersFrom: config.lateOrdersFrom,
   };
-  assert.strictEqual(offerPhase({ ...phaseOptions, now: "2026-11-30T23:59:59Z" }), "early");
+  assert.strictEqual(config.earlyBird, false);
+  assert.strictEqual(offerPhase({ ...phaseOptions, earlyBird: true, now: "2026-11-30T23:59:59Z" }), "early");
+  assert.strictEqual(offerPhase({ ...phaseOptions, now: "2026-11-30T23:59:59Z" }), "standard");
   assert.strictEqual(offerPhase({ ...phaseOptions, now: "2026-12-01T00:00:00Z" }), "standard");
 
   const early = quoteCart({ packageKey: "magicBundle", phase: "early", prices: config.usd, currency: "USD" });
@@ -111,7 +113,8 @@ test("the US page is reachable, quiet, and does not steal the UK homepage", asyn
     assert.strictEqual(uk.status, 200);
     const ukHtml = await uk.text();
     assert.match(ukHtml, /lang="en-GB"/);
-    assert.match(ukHtml, /£16\.99/);
+    assert.match(ukHtml, /£19\.99/);
+    assert.doesNotMatch(ukHtml, /£16\.99|Black Friday|Emily, Pontefract/);
     assert.doesNotMatch(ukHtml, /<a\b[^>]*href="[^"]*\/us"/);
     assert.doesNotMatch(ukHtml, /noindex/);
     assert.doesNotMatch(ukHtml, /data-market="us"/);
@@ -166,9 +169,10 @@ test("the US page is reachable, quiet, and does not steal the UK homepage", asyn
     assert.match(bar, />Order now</);
     assert.doesNotMatch(bar, /data-pay|\$|£|early bird/);
     assert.match(html, /id="hero-order"[^>]*data-choice-open[^>]*>Order now</);
-    assert.match(html, /id="offer-banner"[^>]*data-choice-open[^>]*>Black Friday: early-bird price is back\. Magic bundle \$19\.99 until Mon 30 Nov</);
-    assert.match(html, /id="hero-upsell"[^>]*>[^<]*same price, more magic/i);
-    assert.match(html, /id="bundle-gap">[^<]*[Ss]ame price, more magic/);
+    assert.match(html, /id="offer-banner">Delivered within 48 hours of your order, whatever the date\. \$24\.99</);
+    assert.doesNotMatch(html, /Black Friday/);
+    assert.match(html, /id="hero-upsell"[^>]*>[^<]*just \$5 more/i);
+    assert.match(html, /id="bundle-gap">[^<]*[Jj]ust \$5 more/);
     assert.doesNotMatch(html, /id="bundle-gap" hidden/);
     assert.match(html, /From/);
     assert.match(html, /id="choice-sheet"/);
@@ -176,10 +180,7 @@ test("the US page is reachable, quiet, and does not steal the UK homepage", asyn
     assert.match(html, /No app · No subscription · No photos of your child · Love it, or your money back\./);
     assert.match(html, /Santa says your child's name, in a video made just for them\./);
     assert.match(html, /In your inbox within 48 hours\./);
-    assert.match(html, /My two little one both ask if Santa will remember them/);
-    assert.match(html, /Maren, Colorado Springs/);
-    assert.doesNotMatch(html, /Emily, Pontefract/);
-    assert.doesNotMatch(html, /little ones both ask/);
+    assert.doesNotMatch(html, /Emily, Pontefract|Maren, Colorado Springs|little ones both ask|little one both ask/);
     assert.match(html, /personalized/);
     assert.match(html, /favorite/);
     assert.doesNotMatch(html, /personalised|favourite|colour|organise/);
@@ -276,7 +277,7 @@ test("US funnel counts stay out of the UK totals", async () => {
     });
     assert.strictEqual(created.status, 201);
     assert.strictEqual(state.created.purchase_units[0].amount.currency_code, "USD");
-    assert.strictEqual(state.created.purchase_units[0].amount.value, "19.99");
+    assert.strictEqual(state.created.purchase_units[0].amount.value, "24.99");
 
     const captured = await fetch(`${origin}/api/paypal/orders/${ORDER_ID}/capture`, {
       method: "POST",
@@ -286,7 +287,7 @@ test("US funnel counts stay out of the UK totals", async () => {
     const page = await fetch(`${origin}/order/continue?session_id=${ORDER_ID}`);
     const orderHtml = await page.text();
     assert.match(orderHtml, /data-purchase-currency="USD"/);
-    assert.match(orderHtml, /data-purchase-value="19\.99"/);
+    assert.match(orderHtml, /data-purchase-value="24\.99"/);
 
     const report = await fetch(`${origin}/admin/funnel`, { headers: { Authorization: `Bearer ${secret}` } });
     const body = await report.json();

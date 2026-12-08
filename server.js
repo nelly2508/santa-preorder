@@ -8,11 +8,12 @@ const { createVisitCounter, secretsMatch, presentedSecret, partsFromUrl } = requ
 const { UNKNOWN_COUNTRY, createFunnelCounter, funnelFromSession } = require("./lib/funnel-counts");
 const { countryFromRequest, countryForRedirect } = require("./lib/client-country");
 const { isBot } = require("./lib/bot-ua");
-const { offerPhase, ordersOpen, packageChoice, clampSiblings, orderQuery, offerBanner, choiceOffer } = require("./public/js/checkout-choice");
+const { offerPhase, ordersOpen, packageChoice, clampSiblings, orderQuery, offerBanner, choiceOffer, urgencyBanner, daysLeftLabel, arrivalLabel } = require("./public/js/checkout-choice");
 const { publicOrigin, createCheckoutSession } = require("./lib/checkout-session");
 const { paymentProvider, paypalEnv, createPaypalOrder, capturePaypalOrder, fulfilStoredOrder, handlePaypalWebhook } = require("./lib/paypal");
 const { applyUsHtml } = require("./lib/us-page");
 const { COOKIE, applyHeroFilm, applyHeroSample, normaliseVariant, readCookie, resolveVariant, variantCookie } = require("./lib/hero-variant");
+const { COOKIE: PAGE_COOKIE, applyPageCopy, normalisePage, pageCookie, resolvePage } = require("./lib/page-variant");
 const { isPaypalOrderId, createOrderStore } = require("./lib/paypal-orders");
 const { sessionForPaidOrder } = require("./lib/quote");
 const crypto = require("crypto");
@@ -257,13 +258,15 @@ function escapeHtml(value) {
     .replace(/"/g, "&quot;");
 }
 
-function orderContinueHtml(location, purchase) {
+function orderContinueHtml(location, purchase, page) {
   const safeUrl = escapeHtml(location);
   const hasAmount = purchase && Number.isFinite(purchase.value);
   const purchaseCurrency = hasAmount ? String(purchase.currency || "GBP").toUpperCase() : "";
   const purchaseAttrs = hasAmount
     ? ` data-purchase-value="${escapeHtml(purchase.value.toFixed(2))}" data-purchase-currency="${escapeHtml(purchaseCurrency)}"`
     : "";
+  const pageName = normalisePage(page);
+  const pageAttr = pageName ? ` data-page="${pageName}"` : "";
   return `<!DOCTYPE html>
 <html lang="en-GB">
 <head>
@@ -275,7 +278,7 @@ function orderContinueHtml(location, purchase) {
   <link rel="stylesheet" href="/css/styles.css">
   <noscript><meta http-equiv="refresh" content="0;url=${safeUrl}"></noscript>
 </head>
-<body class="order-continue" data-order-continue data-continue="${safeUrl}"${purchaseAttrs}>
+<body class="order-continue" data-order-continue data-continue="${safeUrl}"${purchaseAttrs}${pageAttr}>
   <main class="section">
     <div class="wrap narrow">
       <p class="kicker">Paid</p>
@@ -294,7 +297,7 @@ function sendOrderPage(res, method, result) {
   send(
     res,
     200,
-    orderContinueHtml(location, result && result.purchase),
+    orderContinueHtml(location, result && result.purchase, result && result.page),
     {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
@@ -401,7 +404,7 @@ function usRedirectLocation(url) {
   return `/us${search}`;
 }
 
-function applyOfferBanner(html, config, now, market, closed) {
+function applyOfferBanner(html, config, now, market, closed, pageVariant) {
   const phase = offerPhase({
     now,
     earlyBird: config.earlyBird,
@@ -412,15 +415,23 @@ function applyOfferBanner(html, config, now, market, closed) {
   const book = market === "us" && config.usd ? config.usd : config.prices;
   const early = phase === "early";
   const late = phase === "late";
+  const urgent = pageVariant === "b" && market !== "us";
   const price = late ? book.magicBundleLate : early ? book.magicBundleEarly : book.magicBundleFull;
-  const label = offerBanner({
-    early,
-    late,
-    closed,
-    price,
-    earlyBirdEnds: config.earlyBirdEnds,
-  });
-  const clickable = !!(label && early && !late);
+  const label = urgent
+    ? urgencyBanner({
+      late,
+      closed,
+      price: book.magicBundleFull,
+      latePrice: book.magicBundleLate,
+    })
+    : offerBanner({
+      early,
+      late,
+      closed,
+      price,
+      earlyBirdEnds: config.earlyBirdEnds,
+    });
+  const clickable = urgent ? !!(label && !closed) : !!(label && early && !late);
   let next = '<button type="button" class="offer-banner" id="offer-banner" hidden></button>';
   if (label && clickable) {
     next = `<button type="button" class="offer-banner" id="offer-banner" data-choice-open>${escapeHtml(label)}</button>`;
@@ -428,12 +439,23 @@ function applyOfferBanner(html, config, now, market, closed) {
     next = `<button type="button" class="offer-banner" id="offer-banner">${escapeHtml(label)}</button>`;
   }
   let page = String(html).replace(/<(?:p|button)\b[^>]*id="offer-banner"[^>]*>[^<]*<\/(?:p|button)>/, next);
-  const offer = choiceOffer({ early, late, prices: book });
+  const offer = choiceOffer({ early, late, prices: book, pitch: urgent ? "extras" : "" });
   if (offer.upsell) page = fillById(page, "hero-upsell", offer.upsell);
   if (offer.difference) page = fillById(page, "choice-difference", offer.difference);
   if (offer.difference) {
     page = fillById(page, "bundle-gap", offer.difference);
     page = page.replace('id="bundle-gap" hidden', 'id="bundle-gap"');
+  }
+  if (urgent && !closed) {
+    const countdown = daysLeftLabel(now);
+    const arrival = arrivalLabel(now);
+    if (countdown) {
+      page = fillById(page, "pricing-countdown", countdown);
+      page = fillById(page, "sheet-countdown", countdown);
+    }
+    if (arrival) page = fillById(page, "delivery-by", arrival);
+    const bundleLabel = `Magic bundle ${price} — Order now`;
+    page = fillById(page, "sticky-order", bundleLabel);
   }
   return page;
 }
@@ -444,15 +466,18 @@ function fillById(html, id, text) {
   return String(html).replace(pattern, `$1${safe}$2`);
 }
 
-function decorateSalesHtml(html, env, closed, nonce, variant, market) {
+function decorateSalesHtml(html, env, closed, nonce, variant, market, page) {
   const nonceAttr = nonce ? ` data-csp-nonce="${escapeHtml(nonce)}"` : "";
   const shown = normaliseVariant(variant);
   const variantAttr = shown ? ` data-variant="${shown}"` : "";
+  const pageName = normalisePage(page);
+  const pageAttr = pageName ? ` data-page="${pageName}"` : "";
   let next = applyHeroFilm(html, shown || "explainer", market);
   next = applyHeroSample(next, market, path.join(ROOT, "assets"));
+  next = applyPageCopy(next, pageName);
   // The hero Order now starts on screen, so the sticky bar stays hidden
   // until the script sees that button leave the viewport.
-  next = next.replace("<body data-sales-page", `<body data-sales-page class="hero-order-in-view"${variantAttr}${paymentAttributes(env)}${nonceAttr}`);
+  next = next.replace("<body data-sales-page", `<body data-sales-page class="hero-order-in-view"${variantAttr}${pageAttr}${paymentAttributes(env)}${nonceAttr}`);
   if (paymentProvider(env) === "stripe") {
     next = next.replace(
       'id="pay-continue" href="#checkout" aria-disabled="false">Pay with PayPal or card<',
@@ -671,13 +696,15 @@ function handleFunnelEvent(req, res, funnel, countryOf) {
       // Market is only which page the button was on. Variant is only the film shown.
       // package is only singleVideo or magicBundle. order_tap fills the choice
       // split. pay_click fills its own split and does not add to order_tap.
+      const market = body.market === "us" ? "us" : "uk";
       funnel.record(event, {
         utm_source: body.utm_source,
         utm_campaign: body.utm_campaign,
         utm_content: body.utm_content,
         country: countryOf(req),
-        market: body.market === "us" ? "us" : "uk",
+        market,
         variant: body.variant,
+        page: pageOnEvent(body.page, req, market),
         package: body.package,
       });
     } catch {
@@ -690,12 +717,40 @@ function handleFunnelEvent(req, res, funnel, countryOf) {
   });
 }
 
+// A UK event with no page still belongs to A. That is what the page shows
+// when the share is 0 and the browser has no ssmn_page cookie yet.
+// A posted page or the cookie wins. US stays blank: it is not in the test.
+function pageOnEvent(posted, req, market) {
+  const named = normalisePage(posted) || normalisePage(readCookie(req && req.headers && req.headers.cookie, PAGE_COOKIE));
+  if (named) return named;
+  return market === "us" ? "" : "a";
+}
+
 function escapeHtml(value) {
   return String(value == null ? "" : value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function pageRows(data) {
+  const pages = data && data.pages ? data.pages : {};
+  const a = pages.a || {};
+  const b = pages.b || {};
+  const steps = [
+    ["Page views", "view"],
+    ["Sheet opens", "sheet_open"],
+    ["Order taps", "order_tap"],
+    ["Pay clicks", "pay_click"],
+    ["Checkout starts", "checkout_start"],
+    ["Sales", "checkout_complete"],
+  ];
+  return steps.map(([label, key]) => {
+    const left = Number(a[key]);
+    const right = Number(b[key]);
+    return `<tr><th scope="row">${escapeHtml(label)}</th><td>${Number.isFinite(left) ? left : 0}</td><td>${Number.isFinite(right) ? right : 0}</td></tr>`;
+  }).join("");
 }
 
 function funnelReportHtml(data) {
@@ -735,6 +790,12 @@ function funnelReportHtml(data) {
   <p>Sheet opens, pay clicks and checkout starts are the current steps. Order taps are one per open sheet, and also include earlier counts from before that change. Earlier sheet opens are the old choice_open numbers. Sound taps are the hero sample turning the sound on.</p>
   <table>
     <tbody>${body}</tbody>
+  </table>
+  <h2>Landing page test</h2>
+  <p>Page A is the current page. Page B is the audit layout. Counts here are only visits that were assigned a page. The film test is still under variants in the JSON.</p>
+  <table>
+    <thead><tr><th scope="col">Step</th><th scope="col">A</th><th scope="col">B</th></tr></thead>
+    <tbody>${pageRows(data)}</tbody>
   </table>
 </body>
 </html>`;
@@ -813,6 +874,7 @@ function createServer(options = {}) {
       funnel.record("checkout_start", {
         ...(row.utm || {}),
         variant: row.variant,
+        page: row.page,
         country: row.country,
         market: row.quote && row.quote.market,
       });
@@ -926,6 +988,8 @@ function createServer(options = {}) {
 
     const pageMarket = salesMarket(url.pathname);
     let pageVariant = "";
+    let pageCopy = "";
+    let writePageCookie = false;
     const bot = isBot(req);
     const keepUk = wantsUkMarket(req, url);
     // US visitors on the UK homepage go to the dollar page. The query string
@@ -953,10 +1017,24 @@ function createServer(options = {}) {
     if ((req.method === "GET" || req.method === "HEAD") && pageMarket) {
       const purpose = String(req.headers["sec-purpose"] || req.headers.purpose || "");
       const prefetch = /prefetch/i.test(purpose);
+      const rawVariant = url.searchParams.get("variant");
+      // ?variant=a and ?variant=b are the landing-page test. Film previews
+      // stay on ?variant=explainer and ?variant=parents.
+      const filmQuery = normalisePage(rawVariant) ? "" : rawVariant;
       pageVariant = resolveVariant({
-        query: url.searchParams.get("variant"),
+        query: filmQuery,
         cookie: readCookie(req.headers.cookie, COOKIE),
       });
+      if (pageMarket === "uk") {
+        const decided = resolvePage({
+          query: rawVariant,
+          cookie: readCookie(req.headers.cookie, PAGE_COOKIE),
+          share: env.PAGE_B_SHARE,
+          assign: !bot && !prefetch,
+        });
+        pageCopy = decided.page;
+        writePageCookie = !bot && !prefetch && decided.write;
+      }
       if (!prefetch && !bot) {
         try {
           if (pageMarket === "uk") visits.record(url);
@@ -965,6 +1043,7 @@ function createServer(options = {}) {
             country: visitorCountry(req),
             market: pageMarket,
             variant: pageVariant,
+            page: pageCopy,
           });
         } catch {
           // A missed count must not stop the page.
@@ -1035,6 +1114,8 @@ function createServer(options = {}) {
           const now = serverNow(options);
           const config = siteConfig();
           const country = visitorCountry(req);
+          const payMarket = body.market === "us" ? "us" : "uk";
+          body.page = pageOnEvent(body.page, req, payMarket);
           const outcome = await createPaypalOrder(paypalDeps({
             body,
             country,
@@ -1051,7 +1132,12 @@ function createServer(options = {}) {
           }));
           if (outcome.status === 201 && outcome.body && isPaypalOrderId(outcome.body.id)) {
             try {
-              funnel.record("checkout_start", { ...(outcome.utm || {}), country: outcome.country || country });
+              const startMarket = outcome.utm && outcome.utm.market === "us" ? "us" : "uk";
+              funnel.record("checkout_start", {
+                ...(outcome.utm || {}),
+                country: outcome.country || country,
+                page: pageOnEvent(outcome.utm && outcome.utm.page, req, startMarket),
+              });
               await funnel.flush();
               await paypalOrders.update(outcome.body.id, (row) => {
                 row.metadata = { ...(row.metadata || {}), funnel_start: "1" };
@@ -1215,6 +1301,7 @@ function createServer(options = {}) {
             country,
             market,
             variant,
+            page: pageOnEvent("", req, market),
             siblings: clampSiblings(url.searchParams.get("siblings")),
             sleigh: url.searchParams.get("sleigh") === "1",
             packageKey: choice.key,
@@ -1224,7 +1311,13 @@ function createServer(options = {}) {
           if (created && created.created && created.url) {
             location = created.url;
             try {
-              funnel.record("checkout_start", { ...utm, country, market, variant });
+              funnel.record("checkout_start", {
+                ...utm,
+                country,
+                market,
+                variant,
+                page: pageOnEvent("", req, market),
+              });
             } catch {
               // A missed count must not stop checkout.
             }
@@ -1252,7 +1345,8 @@ function createServer(options = {}) {
         let html = buf.toString("utf8");
         const config = siteConfig();
         if (pageMarket === "us") html = applyUsHtml(html, config.usd);
-        html = applyOfferBanner(html, config, serverNow(options), pageMarket, closed);
+        const now = serverNow(options);
+        html = applyOfferBanner(html, config, now, pageMarket, closed, pageCopy);
         const headers = {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": closed ? "no-store" : "no-cache",
@@ -1260,9 +1354,10 @@ function createServer(options = {}) {
         const cookies = [];
         const baked = variantCookie(pageVariant, cookieIsSecure(req));
         if (baked) cookies.push(baked);
+        if (writePageCookie) cookies.push(pageCookie(pageCopy, cookieIsSecure(req)));
         if (pageMarket === "uk" && keepUk) cookies.push(marketChoiceCookie(cookieIsSecure(req)));
         assignSetCookie(headers, cookies);
-        send(res, 200, decorateSalesHtml(html, env, closed, cspNonce(res), pageVariant, pageMarket), headers, req.method);
+        send(res, 200, decorateSalesHtml(html, env, closed, cspNonce(res), pageVariant, pageMarket, pageCopy), headers, req.method);
       });
       return;
     }

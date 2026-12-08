@@ -9,7 +9,8 @@ const { createServer } = require("../server");
 
 const ORDER_ID = "5O190127TN364715T";
 const US_ORDER_ID = "8F148933YW342715K";
-const EARLY_BUNDLE = "https://buy.stripe.com/5kQaEYfzNeFI4gq1fD1wY00";
+// earlyBird is false, so checkout uses the standard Magic bundle link.
+const EARLY_BUNDLE = "https://buy.stripe.com/eVq5kE0ET2X0dR03nL1wY01";
 
 function listen(server) {
   return new Promise((resolve) => {

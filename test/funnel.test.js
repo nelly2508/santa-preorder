@@ -18,7 +18,8 @@ const IP_GB6 = "2a00:1450:4009:815::200e";
 const COUNTS = ["view", "choice_open", "sheet_open", "order_tap", "pay_click", "example_tap", "sound_tap", "checkout_start", "checkout_complete"];
 const EMPTY_PACKAGES = { singleVideo: 0, magicBundle: 0 };
 
-const EARLY_BUNDLE = "https://buy.stripe.com/5kQaEYfzNeFI4gq1fD1wY00";
+// earlyBird is false, so checkout uses the standard Magic bundle link.
+const EARLY_BUNDLE = "https://buy.stripe.com/eVq5kE0ET2X0dR03nL1wY01";
 
 function listen(server) {
   return new Promise((resolve) => {
@@ -174,7 +175,7 @@ test("funnel counts are aggregate, and checkout cancel_url points at the order p
     assert.match(home.headers.get("set-cookie") || "", /^ssmn_variant=explainer;/);
     assert.doesNotMatch(home.headers.get("set-cookie") || "", /parent@|utm_source/);
     const html = await home.text();
-    assert.match(html, /data-price="bundle">£16\.99</);
+    assert.match(html, /data-price="bundle">£19\.99</);
     assert.ok(html.indexOf('id="hear-santa"') < html.indexOf('id="hero-order"'));
 
     const tap = await fetch(`${origin}/api/funnel`, {
@@ -541,7 +542,7 @@ test("the report shows UK totals beside the overall total and does not keep the 
     const home = await fetch(page, { headers: forwarded(IP_GB) });
     assert.strictEqual(home.status, 200);
     const html = await home.text();
-    assert.match(html, /data-price="bundle">£16\.99</);
+    assert.match(html, /data-price="bundle">£19\.99</);
     assert.ok(!html.includes(IP_GB));
     assert.ok(!html.includes("St Albans"));
 
@@ -791,7 +792,7 @@ test("paypal checkout stores the country on the order and completion reuses it",
             payer: { email_address: "parent@example.com" },
             purchase_units: [{
               payments: {
-                captures: [{ id: "CAP123456789012345", status: "COMPLETED", amount: { currency_code: "GBP", value: "16.99" } }],
+                captures: [{ id: "CAP123456789012345", status: "COMPLETED", amount: { currency_code: "GBP", value: "19.99" } }],
               },
             }],
           });
@@ -852,8 +853,8 @@ test("paypal checkout stores the country on the order and completion reuses it",
     const createdBody = await created.json();
     assert.strictEqual(createdBody.id, ORDER_ID);
     assert.strictEqual(state.created.purchase_units[0].amount.currency_code, "GBP");
-    assert.strictEqual(state.created.purchase_units[0].amount.value, "16.99");
-    assert.strictEqual(state.created.purchase_units[0].custom_id, "v1|e|0|0|0|meta|xmas|video");
+    assert.strictEqual(state.created.purchase_units[0].amount.value, "19.99");
+    assert.strictEqual(state.created.purchase_units[0].custom_id, "v1|b|0|0|0|meta|xmas|video");
     const paypalBody = JSON.stringify(state.created);
     assert.ok(!paypalBody.includes(IP_GB));
     assert.ok(!paypalBody.includes("St Albans"));
@@ -866,7 +867,7 @@ test("paypal checkout stores the country on the order and completion reuses it",
       utm_campaign: "xmas",
       utm_content: "video",
     });
-    assert.strictEqual(stored[ORDER_ID].quote.totalPence, 1699);
+    assert.strictEqual(stored[ORDER_ID].quote.totalPence, 1999);
     assert.ok(!JSON.stringify(stored).includes(IP_GB));
     assert.ok(!JSON.stringify(stored).includes("parent@example.com"));
 
@@ -891,7 +892,7 @@ test("paypal checkout stores the country on the order and completion reuses it",
     const page = await fetch(`${origin}/order/continue?session_id=${ORDER_ID}`, { headers: forwarded(IP_US) });
     assert.strictEqual(page.status, 200);
     const orderHtml = await page.text();
-    assert.match(orderHtml, /data-purchase-value="16\.99"/);
+    assert.match(orderHtml, /data-purchase-value="19\.99"/);
     assert.ok(!orderHtml.includes(IP_GB));
     assert.ok(!orderHtml.includes(IP_US));
 

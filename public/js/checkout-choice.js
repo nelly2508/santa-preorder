@@ -147,10 +147,60 @@
     return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
   }
 
-  // Black Friday brings the early-bird price back. The price and the end
-  // date come from config. After earlyBirdEnds the caller passes early: false
-  // and this falls back to the 48-hour line. Nothing to show when the shop
-  // is closed, or when that later price is missing.
+  // Page B. The close is Sat 19 Dec 23:59 UK. Before the Christmas week
+  // price, name both amounts. After Sun 13 Dec, only the live price.
+  function urgencyBanner(options) {
+    const source = options || {};
+    if (source.closed) return "";
+    const latePrice = source.latePrice || "";
+    const price = source.price || "";
+    if (source.late) {
+      if (!latePrice && !price) return "Orders close Sat 19 Dec at 23:59.";
+      return `Orders close Sat 19 Dec at 23:59 — Magic bundle ${latePrice || price}.`;
+    }
+    if (!price || !latePrice) return "Orders close Sat 19 Dec at 23:59.";
+    return `Orders close Sat 19 Dec at 23:59 — Magic bundle ${price} until Sun 13 Dec, then ${latePrice}.`;
+  }
+
+  function daysLeftLabel(now, closeAt) {
+    const close = new Date(closeAt || ORDERS_CLOSE_AT);
+    const moment = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
+    const ms = close.getTime() - moment.getTime();
+    if (!Number.isFinite(ms) || ms <= 0) return "";
+    const days = Math.ceil(ms / 86400000);
+    if (days <= 1) return "Last day to order";
+    return `${days} days left to order`;
+  }
+
+  // 48 hours from now, as a UK calendar date. "Thu 11 Dec".
+  function arrivalLabel(now) {
+    const moment = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
+    if (Number.isNaN(moment.getTime())) return "";
+    const arrival = new Date(moment.getTime() + 48 * 60 * 60 * 1000);
+    let parts;
+    try {
+      parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Europe/London",
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      }).formatToParts(arrival);
+    } catch {
+      return "";
+    }
+    const bit = (type) => {
+      const found = parts.find((part) => part.type === type);
+      return found ? found.value : "";
+    };
+    const when = `${bit("weekday")} ${bit("day")} ${bit("month")}`.trim();
+    if (!when) return "";
+    return `Order now — your video arrives by ${when}.`;
+  }
+
+  // After earlyBirdEnds, or when earlyBird is false, the caller passes
+  // early: false and this is the 48-hour line. Nothing to show when the
+  // shop is closed, or when that price is missing. The early branch is the
+  // old Black Friday line, kept so a turned-on earlyBird flag still has copy.
   function offerBanner(options) {
     const source = options || {};
     if (source.closed) return "";
@@ -221,12 +271,17 @@
       upsell = `${base} — same price, more magic.`;
     } else if (diff != null && diff > 0) {
       const more = formatMinor(diff, bundle || single);
-      difference = sleigh
-        ? `Just ${more} more — the named sleigh alone is usually ${sleigh}.`
-        : `Just ${more} more.`;
-      upsell = early
-        ? `${base} — just ${more} more during early bird.`
-        : `${base} — just ${more} more.`;
+      if (source.pitch === "extras") {
+        difference = `Just ${more} more gets the named sleigh video, the letter and the Nice List certificate.`;
+        upsell = difference;
+      } else {
+        difference = sleigh
+          ? `Just ${more} more — the named sleigh alone is usually ${sleigh}.`
+          : `Just ${more} more.`;
+        upsell = early
+          ? `${base} — just ${more} more during early bird.`
+          : `${base} — just ${more} more.`;
+      }
     }
     return {
       from,
@@ -307,6 +362,9 @@
     orderQuery,
     orderAmount,
     offerBanner,
+    urgencyBanner,
+    daysLeftLabel,
+    arrivalLabel,
     earlyBirdWhen,
     preselectedPackage,
     nextSheetEvent,

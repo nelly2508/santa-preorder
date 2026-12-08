@@ -27,8 +27,9 @@
   const payCurrency = document.body.getAttribute("data-currency") || (marketUs ? "USD" : "GBP");
   const bundlePrice = late ? prices.magicBundleLate : early ? prices.magicBundleEarly : prices.magicBundleFull;
   const singlePrice = late ? prices.singleVideoLate : prices.singleVideo;
+  const pageB = document.body.getAttribute("data-page") === "b";
   const offer = choiceApi && choiceApi.choiceOffer
-    ? choiceApi.choiceOffer({ early, late, prices })
+    ? choiceApi.choiceOffer({ early, late, prices, pitch: pageB ? "extras" : "" })
     : null;
 
   const bundleLabel = early
@@ -41,16 +42,24 @@
 
   const offerBanner = document.getElementById("offer-banner");
   if (offerBanner && choiceApi && choiceApi.offerBanner) {
-    const text = choiceApi.offerBanner({
-      early,
-      late,
-      closed: ordersClosed,
-      price: bundlePrice,
-      earlyBirdEnds: config.earlyBirdEnds,
-    });
+    const text = pageB && choiceApi.urgencyBanner
+      ? choiceApi.urgencyBanner({
+        late,
+        closed: ordersClosed,
+        price: prices.magicBundleFull,
+        latePrice: prices.magicBundleLate,
+      })
+      : choiceApi.offerBanner({
+        early,
+        late,
+        closed: ordersClosed,
+        price: bundlePrice,
+        earlyBirdEnds: config.earlyBirdEnds,
+      });
     offerBanner.hidden = !text;
     offerBanner.textContent = text;
-    if (text && early && !late) offerBanner.setAttribute("data-choice-open", "");
+    if (text && pageB) offerBanner.setAttribute("data-choice-open", "");
+    else if (text && early && !late) offerBanner.setAttribute("data-choice-open", "");
     else offerBanner.removeAttribute("data-choice-open");
   }
 
@@ -76,10 +85,6 @@
 
   document.querySelectorAll("[data-link='tally']").forEach((link) => {
     link.href = config.tallyOrderForm;
-  });
-
-  document.querySelectorAll("[data-link='free']").forEach((link) => {
-    link.href = config.tallyFreeVideo;
   });
 
   document.querySelectorAll("[data-pay='singleVideo']").forEach((link) => {
@@ -113,10 +118,21 @@
     });
   }
 
-  if (!early) {
-    document.querySelectorAll("[data-early-only]").forEach((el) => {
-      el.hidden = true;
+  document.querySelectorAll("[data-early-only]").forEach((el) => {
+    el.hidden = !early;
+  });
+
+  if (pageB) {
+    const sticky = document.getElementById("sticky-order");
+    if (sticky) sticky.textContent = `Magic bundle ${bundlePrice} — Order now`;
+    const countdown = choiceApi && choiceApi.daysLeftLabel ? choiceApi.daysLeftLabel(now) : "";
+    document.querySelectorAll("#pricing-countdown, #sheet-countdown").forEach((el) => {
+      el.textContent = countdown;
+      el.hidden = !countdown;
     });
+    const arrival = choiceApi && choiceApi.arrivalLabel ? choiceApi.arrivalLabel(now) : "";
+    const deliveryBy = document.getElementById("delivery-by");
+    if (deliveryBy) deliveryBy.textContent = arrival;
   }
 
   if (late) {
@@ -369,7 +385,12 @@
           onClick: (data, actions) => {
             recordPayClick();
             document.dispatchEvent(new Event("santa-pay"));
-            if (window.fbq) window.fbq("track", "InitiateCheckout", { currency: payCurrency });
+            if (window.fbq) {
+              window.fbq("track", "InitiateCheckout", {
+                currency: payCurrency,
+                page_variant: pageName(),
+              });
+            }
             return actions.resolve();
           },
           createOrder: () => {
@@ -388,6 +409,7 @@
                 utm_content: utm.utm_content,
                 market: marketUs ? "us" : "uk",
                 variant: pageVariant(),
+                page: pageName(),
               }),
             }).then(async (res) => {
               const payload = await res.json().catch(() => ({}));
@@ -416,6 +438,7 @@
               showPaypalNote(payload.error || "The payment did not complete. Please try again, or email hello@santasaysmyname.com.");
               return;
             }
+            firePurchase(data && data.orderID);
             window.location.assign(payload.continueUrl);
           }),
           onCancel: () => {
@@ -598,6 +621,8 @@
     (step.events || []).forEach((event) => {
       if (event === "order_tap") recordFunnel("order_tap", { package: packageKey });
       else recordFunnel(event);
+      if (event === "sheet_open") trackPixel("OrderClick");
+      if (event === "order_tap") trackPixel("BeginCheckout", { currency: pixelCurrency(), value: orderValue() });
     });
   }
 
@@ -704,6 +729,46 @@
     return name === "explainer" || name === "parents" ? name : "";
   }
 
+  function pageName() {
+    const name = document.body.getAttribute("data-page") || "";
+    return name === "a" || name === "b" ? name : "";
+  }
+
+  function pixelCurrency() {
+    return document.body.getAttribute("data-currency") || (document.body.getAttribute("data-market") === "us" ? "USD" : "GBP");
+  }
+
+  function orderValue() {
+    const total = document.getElementById("order-total-amount");
+    if (!total || !choiceApi || !choiceApi.priceMinor) return undefined;
+    const minor = choiceApi.priceMinor(total.textContent);
+    if (minor == null) return undefined;
+    return minor / 100;
+  }
+
+  function trackPixel(name, extra) {
+    const pixel = window.SANTA_PIXEL;
+    if (!pixel || typeof pixel.trackCustom !== "function") return;
+    const payload = { page_variant: pageName() };
+    if (extra && typeof extra === "object") {
+      Object.keys(extra).forEach((key) => {
+        if (extra[key] != null && extra[key] !== "") payload[key] = extra[key];
+      });
+    }
+    pixel.trackCustom(name, payload);
+  }
+
+  function firePurchase(orderId) {
+    if (typeof window.fbq !== "function" || !orderId) return;
+    const value = orderValue();
+    if (value == null) return;
+    window.fbq("track", "Purchase", {
+      value,
+      currency: pixelCurrency(),
+      page_variant: pageName(),
+    }, { eventID: `ssm-${orderId}` });
+  }
+
   function tagClarity() {
     const variant = pageVariant();
     if (!variant || typeof window.clarity !== "function") return;
@@ -724,6 +789,7 @@
         utm_content: params.get("utm_content") || "",
         market: document.body.getAttribute("data-market") === "us" ? "us" : "uk",
         variant: pageVariant(),
+        page: pageName(),
       };
       const pkg = extra && extra.package;
       if (pkg === "singleVideo" || pkg === "magicBundle") payload.package = pkg;
@@ -864,7 +930,11 @@
 
     function render() {
       const view = soundApi && soundApi.soundView
-        ? soundApi.soundView({ muted: video.muted, paused: video.paused })
+        ? soundApi.soundView({
+          muted: video.muted,
+          paused: video.paused,
+          loud: document.body.getAttribute("data-page") === "b",
+        })
         : null;
       if (!view || !soundButton) return;
       soundButton.setAttribute("aria-label", view.aria);

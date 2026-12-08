@@ -171,8 +171,7 @@ test("the homepage hero autoplays muted with a sound button, and the order butto
     assert.match(html, /Santa says your child's name, in a video made just for them\./);
     assert.match(html, /A one-minute fireside video with their name, a good deed and a wish\. In your inbox within 48 hours\./);
     assert.match(html, /No app · No subscription · No photos of your child · Love it, or your money back\./);
-    assert.match(html, /Emily, Pontefract/);
-    assert.match(html, /My two little ones both ask/);
+    assert.doesNotMatch(html, /Emily, Pontefract|My two little ones both ask|Tracey S/);
     assert.match(
       html,
       /A quick hello from Santa\. The film you order says your child's name, a good deed and a wish\./

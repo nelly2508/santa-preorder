@@ -179,7 +179,7 @@ test("a US visitor on / is sent to /us with the query string, and that redirect 
     });
     assert.strictEqual(gb.status, 200);
     const gbHtml = await gb.text();
-    assert.match(gbHtml, /£16\.99/);
+    assert.match(gbHtml, /£19\.99/);
     assert.doesNotMatch(gbHtml, /data-market="us"/);
     assert.match(gbHtml, /hreflang="en-GB" href="https:\/\/santasaysmyname\.com\/"/);
     assert.ok(!setCookies(gb).some((row) => row.startsWith("ssmn_market=")));
@@ -189,7 +189,7 @@ test("a US visitor on / is sent to /us with the query string, and that redirect 
       headers: { "user-agent": BROWSER },
     });
     assert.strictEqual(noHeader.status, 200);
-    assert.match(await noHeader.text(), /£16\.99/);
+    assert.match(await noHeader.text(), /£19\.99/);
 
     const edgeOnly = await fetch(`${origin}/`, {
       redirect: "manual",
@@ -225,7 +225,7 @@ test("with no country header and no forwarded address there is no redirect", asy
       headers: { "user-agent": BROWSER, "x-railway-edge": "iad1" },
     });
     assert.strictEqual(stay.status, 200);
-    assert.match(await stay.text(), /£16\.99/);
+    assert.match(await stay.text(), /£19\.99/);
 
     const forwarded = await fetch(`${origin}/?utm_source=meta`, {
       redirect: "manual",
@@ -253,7 +253,7 @@ test("with no country header and no forwarded address there is no redirect", asy
       headers: browserHeaders("198.51.100.1", { "cf-ipcountry": "GB" }),
     });
     assert.strictEqual(headerGb.status, 200);
-    assert.match(await headerGb.text(), /£16\.99/);
+    assert.match(await headerGb.text(), /£19\.99/);
 
     const headerUnknown = await fetch(`${origin}/?utm_content=video`, {
       redirect: "manual",
@@ -272,7 +272,7 @@ test("?market=uk is remembered so a later visit to / stays on the pound page", a
       headers: browserHeaders(IP_US),
     });
     assert.strictEqual(chosen.status, 200);
-    assert.match(await chosen.text(), /£16\.99/);
+    assert.match(await chosen.text(), /£19\.99/);
     const marketCookie = setCookies(chosen).find((row) => row.startsWith("ssmn_market="));
     assert.ok(marketCookie, "expected ssmn_market cookie");
     assert.match(marketCookie, /^ssmn_market=uk;/);
@@ -293,7 +293,7 @@ test("?market=uk is remembered so a later visit to / stays on the pound page", a
       headers: browserHeaders(IP_US, { cookie: "ssmn_market=uk" }),
     });
     assert.strictEqual(back.status, 200);
-    assert.match(await back.text(), /£16\.99/);
+    assert.match(await back.text(), /£19\.99/);
     assert.ok(setCookies(back).some((row) => row.startsWith("ssmn_market=uk")));
 
     const variantOnly = await fetch(`${origin}/`, {
@@ -336,7 +336,7 @@ test("crawlers, link previews and scripts are not redirected and are not counted
       });
       assert.strictEqual(res.status, 200, ua);
       const html = await res.text();
-      assert.match(html, /£16\.99/, ua);
+      assert.match(html, /£19\.99/, ua);
       assert.match(html, /hreflang="en-GB" href="https:\/\/santasaysmyname\.com\/"/, ua);
       assert.match(html, /hreflang="en-US" href="https:\/\/santasaysmyname\.com\/us"/, ua);
       assert.match(html, /hreflang="x-default" href="https:\/\/santasaysmyname\.com\/"/, ua);
