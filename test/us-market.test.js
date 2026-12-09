@@ -178,7 +178,8 @@ test("the US page is reachable, quiet, and does not steal the UK homepage", asyn
     assert.match(html, /Most popular/);
     assert.match(html, /No app · No subscription · No photos of your child · Love it, or your money back\./);
     assert.match(html, /Santa says your child's name, in a video made just for them\./);
-    assert.match(html, /In your inbox within 48 hours\./);
+    assert.match(html, /Santa says their name, a good deed and the gift they want — and passes on a special message from the person who asked him to send it\./);
+    assert.match(html, /Grandma asked me to tell you she's very proud of you and will be thinking of you on Christmas morning\./);
     assert.doesNotMatch(html, /Emily, Pontefract|Maren, Colorado Springs|little ones both ask|little one both ask/);
     assert.match(html, /personalized/);
     assert.match(html, /favorite/);
