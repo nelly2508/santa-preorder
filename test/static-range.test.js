@@ -169,7 +169,9 @@ test("the homepage hero autoplays muted with a sound button, and the order butto
     assert.doesNotMatch(html, /<img[^>]* src="assets\/fireside\.webp"/);
     assert.ok(html.indexOf('id="hear-santa"') < html.indexOf('id="hero-order"'));
     assert.match(html, /Santa says your child's name, in a video made just for them\./);
-    assert.match(html, /A one-minute fireside video with their name, a good deed and a wish\. In your inbox within 48 hours\./);
+    assert.match(html, /Santa says their name, a good deed and the gift they want — and passes on a special message from the person who asked him to send it\./);
+    assert.match(html, /Grandma asked me to tell you she's very proud of you and will be thinking of you on Christmas morning\./);
+    assert.match(html, /Santa passes on a message from the person who ordered it, in their own words\./);
     assert.match(html, /No app · No subscription · No photos of your child · Love it, or your money back\./);
     assert.doesNotMatch(html, /Emily, Pontefract|My two little ones both ask/);
     assert.match(html, /Tracey S/);
