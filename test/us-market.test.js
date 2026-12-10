@@ -53,6 +53,7 @@ test("US prices follow the UK early-bird clock and the standard bundle is $24.99
   assert.strictEqual(config.prices.sibling, "£11.99");
   assert.strictEqual(config.prices.namedSleigh, "£4.99");
   assert.strictEqual(config.usd.singleVideo, "$19.99");
+  assert.strictEqual(config.lateOrders, false);
   assert.strictEqual(config.lateOrdersFrom, "2026-12-13T00:00:00Z");
   const phaseOptions = {
     earlyBird: config.earlyBird,
@@ -63,6 +64,8 @@ test("US prices follow the UK early-bird clock and the standard bundle is $24.99
   assert.strictEqual(offerPhase({ ...phaseOptions, earlyBird: true, now: "2026-11-30T23:59:59Z" }), "early");
   assert.strictEqual(offerPhase({ ...phaseOptions, now: "2026-11-30T23:59:59Z" }), "standard");
   assert.strictEqual(offerPhase({ ...phaseOptions, now: "2026-12-01T00:00:00Z" }), "standard");
+  assert.strictEqual(offerPhase({ ...phaseOptions, lateOrders: config.lateOrders, now: "2026-12-13T00:00:00Z" }), "standard");
+  assert.strictEqual(offerPhase({ ...phaseOptions, lateOrders: config.lateOrders, now: "2026-12-19T12:00:00Z" }), "standard");
 
   const early = quoteCart({ packageKey: "magicBundle", phase: "early", prices: config.usd, currency: "USD" });
   const standard = quoteCart({ packageKey: "magicBundle", phase: "standard", prices: config.usd, currency: "USD" });
@@ -152,10 +155,9 @@ test("the US page is reachable, quiet, and does not steal the UK homepage", asyn
     assert.match(html, /personalized/);
     assert.match(html, /Delivered within 48 hours of your order, whatever the date/);
     assert.match(html, /Mon Nov 30/);
-    assert.match(html, /Sun Dec 13/);
     assert.match(html, /Sat Dec 19/);
     assert.match(html, /6:59pm Eastern/);
-    assert.match(html, /Christmas week price/);
+    assert.doesNotMatch(html, /Sun Dec 13|Christmas week|\$29\.98/);
     assert.match(html, /Order the Magic bundle/);
     assert.doesNotMatch(html, /Pre-order|December 15|December 12|December 1|rush/i);
     assert.match(html, /same British Santa/);

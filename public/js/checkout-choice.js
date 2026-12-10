@@ -9,8 +9,7 @@
 })(typeof window === "undefined" ? null : window, function () {
   const LATE_ORDERS_FROM = "2026-12-13T00:00:00Z";
   // After 23:59 UK on 19 December 2026. GMT that week, so this is midnight
-  // at the start of 20 December. Orders close at this same instant, including
-  // orders at the Christmas week price.
+  // at the start of 20 December. Orders close at this same instant.
   const ORDERS_CLOSE_AT = "2026-12-20T00:00:00Z";
 
   function siblingRate(amount) {
@@ -147,19 +146,11 @@
     return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
   }
 
-  // Page B. The close is Sat 19 Dec 23:59 UK. Before the Christmas week
-  // price, name both amounts. After Sun 13 Dec, only the live price.
+  // Page B. The close is Sat 19 Dec. The price does not rise before then.
   function urgencyBanner(options) {
     const source = options || {};
     if (source.closed) return "";
-    const latePrice = source.latePrice || "";
-    const price = source.price || "";
-    if (source.late) {
-      if (!latePrice && !price) return "Orders close Sat 19 Dec at 23:59.";
-      return `Orders close Sat 19 Dec at 23:59 — Magic bundle ${latePrice || price}.`;
-    }
-    if (!price || !latePrice) return "Orders close Sat 19 Dec at 23:59.";
-    return `Orders close Sat 19 Dec at 23:59 — Magic bundle ${price} until Sun 13 Dec, then ${latePrice}.`;
+    return "Last chance at this price — orders close Sat 19 Dec.";
   }
 
   function daysLeftLabel(now, closeAt) {

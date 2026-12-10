@@ -17,12 +17,10 @@
       Optional items: Sibling.
    3. singleVideo — Single video £14.99
       Optional items: Sibling, Named sleigh video.
-   4. lateBundle — Magic bundle Christmas week price £24.98
-      (standard £19.99 plus the rush amount £4.99). Not a faster delivery.
-      Optional items: Sibling. Used from Sun 13 Dec 2026.
-   5. lateSingle — Single video Christmas week price £19.98
-      (standard £14.99 plus the rush amount £4.99). Not a faster delivery.
-      Optional items: Sibling, Named sleigh video. Used from Sun 13 Dec 2026.
+   4. lateBundle — unused. The Christmas-week rise is cancelled.
+      Optional items: Sibling.
+   5. lateSingle — unused. The Christmas-week rise is cancelled.
+      Optional items: Sibling, Named sleigh video.
 
    After-payment redirect, set on each Payment Link:
    https://santasaysmyname.com/order/continue?session_id={CHECKOUT_SESSION_ID}
@@ -33,20 +31,15 @@
 
    Early bird
    The £16.99 Black Friday price has ended. earlyBird is false, so the
-   buttons use magicBundleFullPrice (£19.99) until the Christmas week
-   switch. The early price and earlyBirdEnds stay in this file so the old
-   phase can still be checked. Single, sibling, sleigh and the 13 Dec
-   Christmas week prices are unchanged.
+   buttons use magicBundleFullPrice (£19.99). The single video is £14.99.
+   The early price and earlyBirdEnds stay in this file so the old phase
+   can still be checked.
 
    Late orders
-   From 00:00 Europe/London on Sun 13 Dec 2026 the UK is on GMT, so the
-   switch is 2026-12-13T00:00:00Z. From that moment Magic bundle buttons use
-   lateBundle and single-video buttons use lateSingle. Late wins over early
-   bird. lateOrders true forces those links. lateOrders false keeps the
-   earlier links. Leave it null to follow lateOrdersFrom.
-   A ?asof= date on the page (for example ?asof=2026-12-13T00:00:00Z) pretends
-   that moment has arrived, so the switch can be checked. An invalid value is
-   ignored. true or false on lateOrders still wins over ?asof=.
+   The Christmas-week rise is cancelled. lateOrders is false, so the
+   Magic bundle stays £19.99 and the single video stays £14.99. The date
+   in lateOrdersFrom is not followed, and ?asof= does not raise the price
+   while lateOrders is false. Orders still close at 23:59 UK on Sat 19 Dec.
 
    Tally
    tallyOrderForm  — https://tally.so/r/Dq25LE
@@ -59,7 +52,7 @@
 window.SANTA_CONFIG = {
   earlyBird: false,
   earlyBirdEnds: "2026-11-30T23:59:59+00:00",
-  lateOrders: null,
+  lateOrders: false,
   lateOrdersFrom: "2026-12-13T00:00:00Z",
 
   prices: {
@@ -73,12 +66,9 @@ window.SANTA_CONFIG = {
     namedSleigh: "£4.99",
   },
 
-  // United States page (/us). Same early-bird and Christmas week dates as the UK.
-  // Early bird is $19.99 through Mon 30 Nov 2026 inclusive. The standard Magic
-  // bundle after that is magicBundleFull. Neil: confirm $24.99.
-  // Late totals must equal the standard price plus the rush amount, or checkout refuses:
-  // $24.99 + $4.99 = $29.98, and the single video $19.99 + $4.99 = $24.98.
-  // Single, sibling, rush and sleigh are sensible USD equivalents to confirm.
+  // United States page (/us). The standard prices convert as before:
+  // Magic bundle £19.99 is magicBundleFull ($24.99), single video £14.99
+  // is singleVideo ($19.99). The page does not rise on 13 December.
   usd: {
     magicBundleEarly: "$19.99",
     magicBundleFull: "$24.99",

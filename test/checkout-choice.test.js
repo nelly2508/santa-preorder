@@ -143,9 +143,11 @@ test("the server refuses checkout after 19 December, including rush, and redirec
   });
 
   await withServer("2026-12-19T18:00:00Z", async (port) => {
-    const rush = await fetch(`http://127.0.0.1:${port}/order/pay?package=singleVideo`, { redirect: "manual" });
-    assert.strictEqual(rush.status, 302);
-    assert.strictEqual(rush.headers.get("location"), "https://buy.stripe.com/dRmcN6aft69cfZ87E11wY04");
+    const single = await fetch(`http://127.0.0.1:${port}/order/pay?package=singleVideo`, { redirect: "manual" });
+    assert.strictEqual(single.status, 302);
+    assert.strictEqual(single.headers.get("location"), "https://buy.stripe.com/8x29AUdrFcxA28i6zX1wY02");
+    const bundle = await fetch(`http://127.0.0.1:${port}/order/pay?package=magicBundle`, { redirect: "manual" });
+    assert.strictEqual(bundle.headers.get("location"), "https://buy.stripe.com/eVq5kE0ET2X0dR03nL1wY01");
   });
 
   await withServer("2026-12-20T00:00:00Z", async (port) => {
@@ -206,7 +208,8 @@ test("the page copy uses the configured sibling price and the pay step", async (
     assert.doesNotMatch(pay, /style=/);
     assert.doesNotMatch(html, /Father Christmas/);
     assert.doesNotMatch(html, /<h3>Rush|Rush £4\.99|data-price="rush"|add rush|\brush\b/i);
-    assert.match(html, /data-late-only hidden>Delivered within 48 hours of your order, whatever the date\. The Christmas week price applies from Sun 13 Dec\. It is the same delivery, not a faster one\./);
+    assert.match(html, /data-late-only hidden>Delivered within 48 hours of your order, whatever the date\. Orders close Sat 19 Dec at 23:59 UK\./);
+    assert.doesNotMatch(html, /Christmas week|£24\.98|Sun 13 Dec/);
     assert.match(html, /Order the Magic bundle/);
     assert.doesNotMatch(html, /Pre-order/);
     assert.match(config, /lateOrdersFrom:\s*"2026-12-13T00:00:00Z"/);
@@ -217,9 +220,9 @@ test("the page copy uses the configured sibling price and the pay step", async (
     const terms = await fetch(`http://127.0.0.1:${port}/terms`);
     const termsHtml = await terms.text();
     assert.match(termsHtml, /£11\.99 per extra child \(up to 4 siblings\)/);
-    assert.match(termsHtml, /Magic bundle £24\.98, single video £19\.98/);
-    assert.match(termsHtml, /Christmas week price/);
-    assert.match(termsHtml, /not a faster delivery/);
+    assert.match(termsHtml, /then £19\.99/);
+    assert.match(termsHtml, /Single video £14\.99/);
+    assert.doesNotMatch(termsHtml, /Christmas week price|£24\.98|13 December 2026/);
     assert.match(termsHtml, /If the video is not with you within 48 hours, we refund you in full/);
     assert.doesNotMatch(termsHtml, /Rush £4\.99|if you pay for it|\brush\b/i);
     assert.doesNotMatch(termsHtml, /Father Christmas/);
@@ -232,7 +235,7 @@ test("the page copy uses the configured sibling price and the pay step", async (
     assert.match(html, /id="final-order"[^>]*>Order now</);
     assert.doesNotMatch(mainJs, /Order now -/);
     assert.match(mainJs, /Order the single video/);
-    assert.match(mainJs, /Pay now\. Christmas week price\./);
+    assert.doesNotMatch(mainJs, /Pay now\. Christmas week price\./);
     assert.doesNotMatch(mainJs, /Pre-order|Rush delivery|15 December/);
     assert.match(mainJs, /className = "sibling-face"/);
     assert.match(mainJs, /is-leaving/);
@@ -410,7 +413,7 @@ test("the offer strip follows the clock and the order buttons stay plain", async
   }
 
   const early = await pageAt("2026-11-30T23:59:59Z", "/");
-  assert.match(early, /id="offer-banner"[^>]*data-choice-open[^>]*>Orders close Sat 19 Dec at 23:59 — Magic bundle £19\.99 until Sun 13 Dec, then £24\.98\.</);
+  assert.match(early, /id="offer-banner"[^>]*data-choice-open[^>]*>Last chance at this price — orders close Sat 19 Dec\.</);
   assert.doesNotMatch(early, /Black Friday|£16\.99/);
   assert.match(early, /id="hero-upsell"[^>]*>[^<]*[Jj]ust £5 more gets the named sleigh video, the letter and the Nice List certificate/);
   const earlyUs = await pageAt("2026-11-30T23:59:59Z", "/us");
@@ -422,12 +425,17 @@ test("the offer strip follows the clock and the order buttons stay plain", async
   assert.doesNotMatch(earlyUs, /£/);
   const standard = await pageAt("2026-12-01T00:00:00Z", "/");
   const standardBanner = standard.match(/id="offer-banner"[^>]*>[^<]*/)[0];
-  assert.match(standardBanner, />Orders close Sat 19 Dec at 23:59 — Magic bundle £19\.99 until Sun 13 Dec, then £24\.98\.$/);
+  assert.match(standardBanner, />Last chance at this price — orders close Sat 19 Dec\.$/);
   assert.match(standardBanner, /data-choice-open/);
   assert.match(standard, /id="hero-order"[^>]*>Order now</);
   assert.doesNotMatch(standardBanner, /Black Friday|Early bird pricing ends 15 Nov/);
   const late = await pageAt("2026-12-13T00:00:00Z", "/us");
-  assert.match(late, /id="offer-banner">Delivered within 48 hours of your order, whatever the date\. \$29\.98</);
+  assert.match(late, /id="offer-banner">Delivered within 48 hours of your order, whatever the date\. \$24\.99</);
+  assert.doesNotMatch(late, /\$29\.98|Christmas week|Dec 13/);
+  const stillStandard = await pageAt("2026-12-13T00:00:00Z", "/");
+  assert.match(stillStandard, /id="offer-banner"[^>]*>Last chance at this price — orders close Sat 19 Dec\.</);
+  assert.match(stillStandard, /Order the Magic bundle — £19\.99/);
+  assert.doesNotMatch(stillStandard, /£24\.98|Christmas week|Sun 13 Dec/);
   assert.match(late, /class="us-order-bar"[\s\S]*?>Order now</);
   assert.doesNotMatch(late.slice(late.indexOf('class="us-order-bar"'), late.indexOf("js/config.js")), /\$|£/);
   const closed = await pageAt("2026-12-20T00:00:00Z", "/");
@@ -446,7 +454,7 @@ test("Order now opens a choice, and the pricing cards still name a package", asy
     assert.match(hero, /data-choice-open/);
     assert.match(hero, />Order now$/);
     assert.doesNotMatch(hero, /data-pay|£|\$|early bird|48 hours/);
-    assert.match(html, /id="offer-banner"[^>]*data-choice-open[^>]*>Orders close Sat 19 Dec at 23:59 — Magic bundle £19\.99 until Sun 13 Dec, then £24\.98\.</);
+    assert.match(html, /id="offer-banner"[^>]*data-choice-open[^>]*>Last chance at this price — orders close Sat 19 Dec\.</);
     assert.doesNotMatch(html, /Black Friday|£16\.99/);
     assert.match(html, /data-price="from">£14\.99</);
     assert.match(html, /id="hero-delivery"/);
