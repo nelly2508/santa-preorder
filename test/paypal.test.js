@@ -365,7 +365,7 @@ test("a capture whose amount does not match the server price is not fulfilled", 
   }
 });
 
-test("the webhook refuses a missing id or a bad signature, and a late order includes rush", async () => {
+test("the webhook refuses a missing id or a bad signature, and 14 December stays at the standard price", async () => {
   const { paypalFetch } = mockPaypal();
   const logs = [];
   const server = createServer({
@@ -426,11 +426,9 @@ test("the webhook refuses a missing id or a bad signature, and a late order incl
       });
       assert.strictEqual(created.status, 201);
       const items = state.created.purchase_units[0].items;
-      assert.deepStrictEqual(items.map((item) => item.sku), ["single", "addon_rush", "addon_sleigh", "addon_sibling"]);
-      const christmasWeek = items.find((item) => item.sku === "addon_rush");
-      assert.strictEqual(christmasWeek.name, "Christmas week price");
-      assert.strictEqual(christmasWeek.unit_amount.value, "4.99");
-      assert.strictEqual(state.created.purchase_units[0].amount.value, "36.96");
+      assert.deepStrictEqual(items.map((item) => item.sku), ["single", "addon_sleigh", "addon_sibling"]);
+      assert.strictEqual(items.find((item) => item.sku === "addon_rush"), undefined);
+      assert.strictEqual(state.created.purchase_units[0].amount.value, "31.97");
       assert.strictEqual(state.created.purchase_units[0].amount.currency_code, "GBP");
     } finally {
       await close(late);
@@ -570,7 +568,7 @@ test("the content security policy allows PayPal card styles, images, and hosts",
   }
 });
 
-test("PayPal charges the standard price until Christmas week, because early bird is off", async () => {
+test("PayPal charges the standard price, including after 13 December, because the rise is off", async () => {
   async function charge(now, body) {
     const { state, paypalFetch } = mockPaypal();
     const server = createServer({
@@ -609,4 +607,12 @@ test("PayPal charges the standard price until Christmas week, because early bird
   assert.deepStrictEqual(usAfter, { currency: "USD", value: "24.99", sku: "bundle" });
   const single = await charge("2026-11-30T23:59:59Z", { package: "singleVideo" });
   assert.deepStrictEqual(single, { currency: "GBP", value: "14.99", sku: "single" });
+  const ukOnRiseDate = await charge("2026-12-13T00:00:00Z", { package: "magicBundle" });
+  assert.deepStrictEqual(ukOnRiseDate, { currency: "GBP", value: "19.99", sku: "bundle" });
+  const usOnRiseDate = await charge("2026-12-13T00:00:00Z", { package: "magicBundle", market: "us" });
+  assert.deepStrictEqual(usOnRiseDate, { currency: "USD", value: "24.99", sku: "bundle" });
+  const ukSingleLater = await charge("2026-12-18T12:00:00Z", { package: "singleVideo" });
+  assert.deepStrictEqual(ukSingleLater, { currency: "GBP", value: "14.99", sku: "single" });
+  const usSingleLater = await charge("2026-12-18T12:00:00Z", { package: "singleVideo", market: "us" });
+  assert.deepStrictEqual(usSingleLater, { currency: "USD", value: "19.99", sku: "single" });
 });

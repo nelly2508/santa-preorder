@@ -37,9 +37,9 @@ The live URLs are in [`public/js/config.js`](public/js/config.js). There are fiv
    https://buy.stripe.com/eVq5kE0ET2X0dR03nL1wY01
 3. `singleVideo` — Single video £14.99. Optional items: Sibling £11.99 per extra child (up to 4 siblings), Named sleigh video £4.99 (voice only).  
    https://buy.stripe.com/8x29AUdrFcxA28i6zX1wY02
-4. `lateBundle` — Magic bundle £19.99 with rush £4.99 built in (£24.98). Optional items: Sibling £11.99 per extra child (up to 4 siblings).  
+4. `lateBundle` — unused. Live checkout does not use this link.  
    https://buy.stripe.com/4gMaEYevJfJM7sCf6t1wY03
-5. `lateSingle` — Single video £14.99 with rush £4.99 built in (£19.98). Optional items: Sibling £11.99 per extra child (up to 4 siblings), Named sleigh video £4.99 (voice only).  
+5. `lateSingle` — unused. Live checkout does not use this link.  
    https://buy.stripe.com/dRmcN6aft69cfZ87E11wY04
 
 Sandbox copies of the two late links, for testing only. Do not put these on the live page:
@@ -70,9 +70,7 @@ The footer links to both. A trailing slash works too (`/privacy/`, `/terms/`). C
 
 The page charges £16.99 for the Magic bundle until the end of Monday 30 November 2026 (Black Friday: the early-bird price is back), then switches the bundle buttons to the £19.99 link. The single video stays at £14.99. Set `earlyBird` to `false` to end the £16.99 offer sooner. The switch on 1 December is automatic.
 
-From 00:00 Europe/London on Sunday 13 December 2026 the UK is on GMT, so the switch is `2026-12-13T00:00:00Z`. From that moment the Magic bundle buttons use `lateBundle` (£24.98) and the single-video buttons use `lateSingle` (£19.98). Customers see that as the Christmas week price. It is not a faster delivery. Every order is delivered within 48 hours of payment and the completed order form, whatever the date. Between 1 December and 12 December the bundle uses the full-price link. A late date wins over early bird.
-
-`lateOrders` controls the switch. `true` forces the late links. `false` keeps the earlier links even after 13 December. `null` follows `lateOrdersFrom`. To preview a date without editing the config, open the page with `?asof=2026-12-13T00:00:00Z` (or any other ISO date). An invalid `asof` is ignored. `lateOrders` set to `true` or `false` still wins over `asof` for whether the late prices are on. `asof` only changes what this page shows. It does not change Stripe.
+The Christmas-week rise is cancelled. `lateOrders` is `false`, so 13 December does not change the price. The Magic bundle stays £19.99 and the single video stays £14.99 through the close on Saturday 19 December. `?asof=` does not raise the price while `lateOrders` is false. Orders still close at 23:59 UK on Saturday 19 December (`2026-12-20T00:00:00Z`). Every order is delivered within 48 hours of payment and the completed order form, whatever the date.
 
 ## United States page
 
@@ -82,7 +80,7 @@ Railway does not add a visitor-country header. `X-Railway-Edge` is the edge city
 
 Prices are the `usd` block in [`public/js/config.js`](public/js/config.js). PayPal charges those amounts in USD. The browser cannot set the amount. No new Railway variable is required, and `PUBLIC_APP_URL` stays as it is.
 
-The early-bird clock is the same as the UK (`earlyBirdEnds`, through 30 November 2026 inclusive). Until then the Magic bundle is `usd.magicBundleEarly` ($19.99). After that it is `usd.magicBundleFull` ($24.99). Confirm $24.99 before relying on it. From 13 December the Christmas week price applies. The late totals must equal that standard price plus the `rush` amount, and the single video plus the `rush` amount, or checkout refuses the order. The higher price is not a faster delivery. The other defaults to confirm alongside $24.99 are: single video $19.99, sibling $14.99, rush and named sleigh $4.99, late bundle $29.98, late single $24.98.
+The early-bird clock is the same as the UK (`earlyBirdEnds`, through 30 November 2026 inclusive). Until then the Magic bundle is `usd.magicBundleEarly` ($19.99). After that it is `usd.magicBundleFull` ($24.99). Confirm $24.99 before relying on it. The US page does not rise on 13 December: it keeps those standard amounts, single video $19.99, sibling $14.99, rush and named sleigh $4.99.
 
 Clarity and the Meta pixel run on `/us` unless the visitor uses Do Not Sell or Share My Personal Information, or the browser sends Global Privacy Control. The UK page still waits for Accept. `/admin/funnel` still reports `total` for everyone and `total_uk` for geo country `GB`. The US page is a separate `market` (`markets.us`), not a change to those country totals.
 

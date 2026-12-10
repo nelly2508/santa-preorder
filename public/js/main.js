@@ -142,8 +142,6 @@
     document.querySelectorAll("[data-late-only]").forEach((el) => {
       el.hidden = false;
     });
-    const pricingHeading = document.getElementById("pricing-heading");
-    if (pricingHeading) pricingHeading.textContent = "Pay now. Christmas week price.";
   }
 
   const trader = config.trader || {};

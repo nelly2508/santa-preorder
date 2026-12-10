@@ -36,7 +36,7 @@ test("the UK page is B for every visitor, and the old page cookie is cleared", (
   assert.strictEqual(normalisePage("parents"), "");
   assert.strictEqual(
     urgencyBanner({ price: "£19.99", latePrice: "£24.98" }),
-    "Orders close Sat 19 Dec at 23:59 — Magic bundle £19.99 until Sun 13 Dec, then £24.98."
+    "Last chance at this price — orders close Sat 19 Dec."
   );
   assert.strictEqual(daysLeftLabel("2026-12-08T12:00:00Z"), "12 days left to order");
   assert.strictEqual(daysLeftLabel("2026-12-19T18:00:00Z"), "Last day to order");
@@ -85,7 +85,7 @@ test("UK visitors, old A cookies, ?variant=a and crawlers all get B", async () =
     assert.match(html, /data-src="\/assets\/uk-explainer-4x5-v7\.mp4"/);
     assert.match(html, /hero-sample-uk\.mp4/);
     assert.ok(cookiesOf(preview).some((row) => /^ssmn_page=;/.test(row) && /Max-Age=0/.test(row)));
-    assert.match(html, /id="offer-banner"[^>]*data-choice-open[^>]*>Orders close Sat 19 Dec at 23:59 — Magic bundle £19\.99 until Sun 13 Dec, then £24\.98\.</);
+    assert.match(html, /id="offer-banner"[^>]*data-choice-open[^>]*>Last chance at this price — orders close Sat 19 Dec\.</);
     assert.match(html, /id="pricing-countdown"[^>]*>12 days left to order</);
     assert.match(html, /id="sheet-countdown"[^>]*>12 days left to order</);
     assert.match(html, /id="delivery-by"[^>]*>Order now — your video arrives by Thu 10 Dec\.</);
