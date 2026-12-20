@@ -34,6 +34,7 @@ function jsonResponse(status, body) {
 
 function paypalEnv(extra) {
   return {
+    WORKSHOP_CLOSED: "false",
     VISITS_SECRET: "funnel-test-secret",
     PAYMENT_PROVIDER: "paypal",
     PAYPAL_CLIENT_ID: "AWtestclientid1234",
@@ -263,7 +264,7 @@ test("funnel counts follow an existing volume path and survive a new process", a
   const funnelPath = path.join(dir, "funnel-counts.json");
   const server = createServer({
     log() {},
-    env: { VISITS_FILE: visits },
+    env: { WORKSHOP_CLOSED: "false",  VISITS_FILE: visits },
   });
   const port = await listen(server);
   try {

@@ -109,7 +109,7 @@ test("US prices follow the UK early-bird clock and the standard bundle is $24.99
 });
 
 test("the US page is reachable, quiet, and does not steal the UK homepage", async () => {
-  const server = createServer({ log() {}, now: "2026-11-03T12:00:00Z", visitsFile: null, funnelFile: null });
+  const server = createServer({ log() {}, now: "2026-11-03T12:00:00Z", visitsFile: null, funnelFile: null, env: { WORKSHOP_CLOSED: "false" }});
   const port = await listen(server);
   try {
     const uk = await fetch(`http://127.0.0.1:${port}/`, { headers: { "Accept-Language": "en-US" } });
@@ -241,7 +241,7 @@ test("US funnel counts stay out of the UK totals", async () => {
     visitsFile: null,
     funnelFile: filePath,
     paypalOrdersFile: null,
-    env: {
+    env: { WORKSHOP_CLOSED: "false", 
       VISITS_SECRET: secret,
       PAYPAL_CLIENT_ID: "AWtestclientid1234",
       PAYPAL_CLIENT_SECRET: "super-secret-value",

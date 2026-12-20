@@ -51,7 +51,7 @@ function imageSize(buf) {
 }
 
 async function withServer(fn, options) {
-  const server = createServer(options || { log() {} });
+  const server = createServer(options || { log() {}, env: { WORKSHOP_CLOSED: "false" } });
   const port = await listen(server);
   try {
     await fn(port);
@@ -413,7 +413,7 @@ test("a range header on /order/continue still sends the customer on to Tally", a
     },
     {
       log() {},
-      env: { STRIPE_SECRET_KEY: "rk_live_secret" },
+      env: { WORKSHOP_CLOSED: "false", STRIPE_SECRET_KEY: "rk_live_secret" },
       retrieveSession() {
         return {
           payment_status: "paid",

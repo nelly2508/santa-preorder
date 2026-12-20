@@ -35,6 +35,7 @@ function jsonResponse(status, body) {
 
 function paypalEnv() {
   return {
+    WORKSHOP_CLOSED: "false",
     VISITS_SECRET: "funnel-test-secret",
     PAYMENT_PROVIDER: "paypal",
     PAYPAL_CLIENT_ID: "AWtestclientid1234",
@@ -249,7 +250,7 @@ test("Stripe checkout_start keeps a US visit off the UK market", async () => {
     now: "2026-11-02T12:00:00Z",
     visitsFile: null,
     funnelFile: null,
-    env: {
+    env: { WORKSHOP_CLOSED: "false", 
       VISITS_SECRET: "funnel-test-secret",
       PAYMENT_PROVIDER: "stripe",
       STRIPE_SECRET_KEY: "rk_test_secret",
@@ -299,7 +300,7 @@ test("a paid Stripe USD session counts once as a US completion", async () => {
     funnelFile: funnelPath,
     emailWaitMs: 0,
     webhookEmailWaitMs: 0,
-    env: {
+    env: { WORKSHOP_CLOSED: "false", 
       VISITS_SECRET: "funnel-test-secret",
       STRIPE_SECRET_KEY: "rk_test_secret",
       STRIPE_WEBHOOK_SECRET: "whsec_test",

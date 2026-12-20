@@ -49,6 +49,7 @@ function jsonResponse(status, body) {
 
 function paypalEnv(extra) {
   return {
+    WORKSHOP_CLOSED: "false",
     PAYMENT_PROVIDER: "paypal",
     PAYPAL_CLIENT_ID: CLIENT,
     PAYPAL_CLIENT_SECRET: SECRET,
@@ -155,7 +156,7 @@ test("missing PayPal settings fail with a friendly message and do not crash", as
     visitsFile: null,
     funnelFile: null,
     paypalOrdersFile: null,
-    env: { PAYPAL_CLIENT_SECRET: SECRET },
+    env: { WORKSHOP_CLOSED: "false",  PAYPAL_CLIENT_SECRET: SECRET },
     paypalFetch: async () => {
       fetched = true;
       throw new Error(`leaked ${SECRET}`);
@@ -469,7 +470,7 @@ test("PayPal keeps /order/pay on this site, and Stripe remains behind the flag",
     visitsFile: null,
     funnelFile: null,
     paypalOrdersFile: null,
-    env: { PAYMENT_PROVIDER: "paypal" },
+    env: { WORKSHOP_CLOSED: "false",  PAYMENT_PROVIDER: "paypal" },
   });
   const paypalPort = await listen(paypal);
   try {
@@ -487,7 +488,7 @@ test("PayPal keeps /order/pay on this site, and Stripe remains behind the flag",
     visitsFile: null,
     funnelFile: null,
     paypalOrdersFile: null,
-    env: { PAYMENT_PROVIDER: "stripe" },
+    env: { WORKSHOP_CLOSED: "false",  PAYMENT_PROVIDER: "stripe" },
   });
   const stripePort = await listen(stripe);
   try {

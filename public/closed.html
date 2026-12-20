@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Santa's Workshop is Closed for 2026</title>
+  <meta name="description" content="Santa's workshop is closed for 2026. Join the 2027 early bird list and we will email you when ordering opens again.">
+  <meta name="theme-color" content="#1f5c42">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="workshop-closed" data-workshop-closed data-market="uk" data-path="/">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header closed-header">
+    <a class="logo" href="/">
+      <svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M16 3.2 18.4 11H26l-6.2 4.6 2.4 7.6L16 18.8 9.8 23.2l2.4-7.6L6 11h7.6z"/>
+      </svg>
+      Santa Says My Name
+    </a>
+    <p class="ai-pill">Made with AI · Checked by a human elf</p>
+  </header>
+
+  <main id="main" class="closed-main">
+    <section class="closed-hero">
+      <div class="snow" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="wrap closed-wrap">
+        <p class="kicker">Christmas 2026</p>
+        <h1>Santa's workshop is closed for 2026</h1>
+        <p class="lede">Thank you for visiting. Santa and the elves are busy delivering this year's Christmas videos, so we are not taking new orders now.</p>
+        <p class="closed-note">If you would like to hear when the workshop opens again, join the 2027 early bird list. We will email you when ordering starts.</p>
+
+        <div class="closed-card" id="waitlist-card">
+          <h2>2027 early bird list</h2>
+          <p class="closed-card-lede">Leave your email, and your first name if you like. We will write when Santa is ready for next Christmas.</p>
+
+          <p class="closed-status" id="waitlist-status" role="status" hidden></p>
+
+          <form class="waitlist-form" id="waitlist-form" method="post" action="/api/waitlist" novalidate>
+            <input type="hidden" name="path" id="waitlist-path" value="/">
+            <input type="hidden" name="market" id="waitlist-market" value="uk">
+            <p class="waitlist-hp" aria-hidden="true">
+              <label for="waitlist-company">Company</label>
+              <input type="text" id="waitlist-company" name="company" tabindex="-1" autocomplete="off">
+            </p>
+            <label class="waitlist-field" for="waitlist-name">
+              <span>First name <em>(optional)</em></span>
+              <input type="text" id="waitlist-name" name="firstName" maxlength="40" autocomplete="given-name">
+            </label>
+            <label class="waitlist-field" for="waitlist-email">
+              <span>Email address</span>
+              <input type="email" id="waitlist-email" name="email" required maxlength="254" autocomplete="email" inputmode="email">
+            </label>
+            <p class="waitlist-error" id="waitlist-error" hidden></p>
+            <button type="submit" class="btn" id="waitlist-submit">Join the 2027 list</button>
+          </form>
+          <p class="fine closed-privacy">We will only use this to tell you when 2027 orders open. Read our <a href="/privacy">privacy policy</a>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="footer">
+    <div class="wrap footer-grid">
+      <div>
+        <p>Neil Carroll trading as Santa Says My Name</p>
+        <p><a href="mailto:hello@santasaysmyname.com">hello@santasaysmyname.com</a></p>
+      </div>
+      <nav aria-label="Legal">
+        <a href="/terms">Terms</a>
+        <a href="/privacy">Privacy</a>
+      </nav>
+    </div>
+    <p class="footer-line">Made with AI · Checked by a human elf</p>
+  </footer>
+  <script src="/js/waitlist.js"></script>
+</body>
+</html>

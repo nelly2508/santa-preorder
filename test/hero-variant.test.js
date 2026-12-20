@@ -97,7 +97,7 @@ test("both sales pages keep the assigned film below the name sample", async () =
     now: "2026-10-31T12:00:00Z",
     visitsFile: null,
     funnelFile: null,
-    env: {},
+    env: { WORKSHOP_CLOSED: "false", },
   });
   const port = await listen(server);
   try {
@@ -184,7 +184,7 @@ test("view, order tap, example tap and checkout are counted per variant", async 
     now: "2026-10-31T12:00:00Z",
     visitsFile: null,
     funnelFile: filePath,
-    env: { VISITS_SECRET: secret, PAYMENT_PROVIDER: "stripe" },
+    env: { WORKSHOP_CLOSED: "false",  VISITS_SECRET: secret, PAYMENT_PROVIDER: "stripe" },
     stripe: {
       paymentLinks: {
         async list() {

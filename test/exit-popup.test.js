@@ -84,7 +84,7 @@ test("desktop leave is through the top, and a phone flick is a fast upward scrol
 });
 
 test("the sales page holds the dialog, and the video file is not in the first HTML", async () => {
-  const server = createServer({ log() {} });
+  const server = createServer({ log() {}, env: { WORKSHOP_CLOSED: "false" }});
   const port = await listen(server);
   try {
     const home = await fetch(`http://127.0.0.1:${port}/`);

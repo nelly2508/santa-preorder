@@ -543,7 +543,7 @@ test("the sample send can only address the workshop mailbox", async () => {
 test("GET /order/continue still shows Tally when sending mail throws", async () => {
   const store = memoryMetadata();
   const server = createServer({
-    env: { STRIPE_SECRET_KEY: "rk_live_secret", SMTP_PASS: PASS },
+    env: { WORKSHOP_CLOSED: "false",  STRIPE_SECRET_KEY: "rk_live_secret", SMTP_PASS: PASS },
     log() {},
     readMetadata: store.readMetadata,
     writeMetadata: store.writeMetadata,
