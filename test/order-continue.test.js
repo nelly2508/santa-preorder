@@ -357,7 +357,7 @@ test("the Tally query stays the same when Stripe also reports the amount paid", 
 
 test("GET /order/continue sends the customer on to Tally, and the homepage still loads", async () => {
   const server = createServer({
-    env: { STRIPE_SECRET_KEY: "rk_live_secret" },
+    env: { WORKSHOP_CLOSED: "false",  STRIPE_SECRET_KEY: "rk_live_secret" },
     log() {},
     retrieveSession() {
       return {

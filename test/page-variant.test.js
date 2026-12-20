@@ -51,7 +51,7 @@ test("UK visitors, old A cookies, ?variant=a and crawlers all get B", async () =
     now: "2026-12-08T12:00:00Z",
     visitsFile: null,
     funnelFile: path.join(dir, "funnel.json"),
-    env: { PAGE_B_SHARE: "0", VISITS_SECRET: "page-secret" },
+    env: { WORKSHOP_CLOSED: "false",  PAGE_B_SHARE: "0", VISITS_SECRET: "page-secret" },
   });
   const port = await listen(server);
   const origin = `http://127.0.0.1:${port}`;

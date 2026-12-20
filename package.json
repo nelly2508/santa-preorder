@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "email:sample": "node scripts/send-order-email-sample.js"
+    "email:sample": "node scripts/send-order-email-sample.js",
+    "waitlist:export": "node scripts/export-waitlist.js"
   },
   "engines": {
     "node": ">=18"

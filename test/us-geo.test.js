@@ -42,7 +42,7 @@ async function withServer(extra, fn) {
     now: "2026-11-03T12:00:00Z",
     visitsFile: path.join(dir, "visits.json"),
     funnelFile: path.join(dir, "funnel.json"),
-    env: { VISITS_SECRET: SECRET },
+    env: { WORKSHOP_CLOSED: "false",  VISITS_SECRET: SECRET },
     ...extra,
   });
   const port = await listen(server);

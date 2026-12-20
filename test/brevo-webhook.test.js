@@ -57,13 +57,13 @@ function post(server, path, body, headers) {
 }
 
 test("webhook refuses when STRIPE_WEBHOOK_SECRET is missing", async () => {
-  const server = createServer({ env: {}, log: () => {} });
+  const server = createServer({ env: { WORKSHOP_CLOSED: "false", }, log: () => {} });
   const res = await post(server, "/stripe/webhook", "{}", {});
   assert.strictEqual(res.status, 503);
 });
 
 test("webhook rejects a bad signature", async () => {
-  const server = createServer({ env: { STRIPE_WEBHOOK_SECRET: "whsec_x" }, log: () => {} });
+  const server = createServer({ env: { WORKSHOP_CLOSED: "false",  STRIPE_WEBHOOK_SECRET: "whsec_x" }, log: () => {} });
   const res = await post(server, "/stripe/webhook", "{}", { "stripe-signature": "nope" });
   assert.strictEqual(res.status, 400);
 });

@@ -16,6 +16,8 @@ const { COOKIE, applyHeroFilm, applyHeroSample, normaliseVariant, readCookie, re
 const { COOKIE: PAGE_COOKIE, applyPageCopy, clearPageCookie, normalisePage } = require("./lib/page-variant");
 const { isPaypalOrderId, createOrderStore } = require("./lib/paypal-orders");
 const { sessionForPaidOrder } = require("./lib/quote");
+const { workshopClosed, isClosedLandingPath, closedMarket } = require("./lib/workshop");
+const { createWaitlistStore } = require("./lib/waitlist");
 const crypto = require("crypto");
 const vm = require("vm");
 
@@ -590,6 +592,115 @@ function paypalOrdersPath(options, env) {
   return path.join(__dirname, "data", "paypal-orders.json");
 }
 
+function waitlistFilePath(options, env) {
+  if (options.waitlistFile === null) return null;
+  if (typeof options.waitlistFile === "string") return options.waitlistFile;
+  if (env && env.WAITLIST_FILE) return String(env.WAITLIST_FILE);
+  const anchored = String((env && (env.VISITS_FILE || env.PAYPAL_ORDERS_FILE || env.FUNNEL_FILE)) || "").trim();
+  if (anchored.includes("/") || anchored.includes("\\")) {
+    return path.join(path.dirname(anchored), "waitlist-2027.json");
+  }
+  return path.join(__dirname, "data", "waitlist-2027.json");
+}
+
+const CLOSED_WAITLIST_MESSAGE = "Santa's workshop is closed for 2026. Join the 2027 early bird list on the homepage.";
+
+function closedPageHtml(market, pathname, notice) {
+  let html = fs.readFileSync(path.join(ROOT, "closed.html"), "utf8");
+  const safeMarket = market === "us" ? "us" : "uk";
+  const safePath = pathname === "/us" || pathname === "/us/" ? "/us" : pathname === "/closed" || pathname === "/closed/" ? "/closed" : "/";
+  html = html.replace('data-market="uk"', `data-market="${safeMarket}"`);
+  html = html.replace('data-path="/"', `data-path="${safePath}"`);
+  html = html.replace('id="waitlist-path" value="/"', `id="waitlist-path" value="${safePath}"`);
+  html = html.replace('id="waitlist-market" value="uk"', `id="waitlist-market" value="${safeMarket}"`);
+  if (notice === "joined") {
+    html = html.replace(
+      '<p class="closed-status" id="waitlist-status" role="status" hidden></p>',
+      '<p class="closed-status" id="waitlist-status" role="status">You\'re on the list. Thank you. We will email you when Santa\'s workshop opens for Christmas 2027.</p>'
+    );
+    html = html.replace('<form class="waitlist-form" id="waitlist-form"', '<form class="waitlist-form" id="waitlist-form" hidden');
+  } else if (notice === "already") {
+    html = html.replace(
+      '<p class="closed-status" id="waitlist-status" role="status" hidden></p>',
+      '<p class="closed-status" id="waitlist-status" role="status">You\'re already on the 2027 list. Thank you. We will email you when ordering opens.</p>'
+    );
+    html = html.replace('<form class="waitlist-form" id="waitlist-form"', '<form class="waitlist-form" id="waitlist-form" hidden');
+  } else if (notice === "email") {
+    html = html.replace(
+      '<p class="waitlist-error" id="waitlist-error" hidden></p>',
+      '<p class="waitlist-error" id="waitlist-error">Please enter an email address we can write to.</p>'
+    );
+  }
+  return html;
+}
+
+function sendClosedPage(res, method, market, pathname, notice) {
+  send(res, 200, closedPageHtml(market, pathname, notice), {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+  }, method);
+}
+
+function waitlistNotice(url) {
+  const joined = String(url.searchParams.get("joined") || "");
+  if (joined === "1") return "joined";
+  if (joined === "already") return "already";
+  if (String(url.searchParams.get("error") || "") === "email") return "email";
+  return "";
+}
+
+function parseWaitlistBody(raw, contentType) {
+  const type = String(contentType || "").toLowerCase();
+  if (type.includes("application/json")) {
+    try {
+      const body = JSON.parse(raw || "{}");
+      return body && typeof body === "object" ? body : {};
+    } catch {
+      return null;
+    }
+  }
+  const params = new URLSearchParams(raw || "");
+  return {
+    email: params.get("email") || "",
+    firstName: params.get("firstName") || "",
+    company: params.get("company") || "",
+    path: params.get("path") || "",
+    market: params.get("market") || "",
+  };
+}
+
+function wantsJson(req) {
+  const accept = String(req.headers.accept || "");
+  const type = String(req.headers["content-type"] || "");
+  return type.includes("application/json") || (accept.includes("application/json") && !accept.includes("text/html"));
+}
+
+function waitlistReportHtml(data) {
+  const rows = (data.signups || []).map((row) => `<tr><td>${escapeHtml(row.createdAt)}</td><td>${escapeHtml(row.email)}</td><td>${escapeHtml(row.firstName)}</td><td>${escapeHtml(row.market)}</td><td>${escapeHtml(row.country)}</td><td>${escapeHtml(row.path)}</td></tr>`).join("");
+  return `<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2027 waitlist</title>
+  <style>
+    body { font-family: sans-serif; margin: 1.5rem; color: #24160f; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ddd; padding: 0.4rem 0.55rem; text-align: left; }
+    th { background: #f6efe4; }
+  </style>
+</head>
+<body>
+  <h1>2027 early bird waitlist</h1>
+  <p>${escapeHtml(String(data.total || 0))} sign-ups. Add <code>?format=csv</code> to download a spreadsheet.</p>
+  <table>
+    <thead><tr><th>When</th><th>Email</th><th>First name</th><th>Market</th><th>Country</th><th>Path</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+</body>
+</html>`;
+}
+
 function sendJson(res, status, body, method, extra) {
   send(res, status, JSON.stringify(body), {
     "Content-Type": "application/json; charset=utf-8",
@@ -623,6 +734,19 @@ function allowPaypalPost() {
   }
   paypalPosts += 1;
   return paypalPosts <= 30;
+}
+
+let waitlistWindow = 0;
+let waitlistPosts = 0;
+
+function allowWaitlistPost() {
+  const window = Math.floor(Date.now() / 1000);
+  if (window !== waitlistWindow) {
+    waitlistWindow = window;
+    waitlistPosts = 0;
+  }
+  waitlistPosts += 1;
+  return waitlistPosts <= 20;
 }
 
 function originAllowed(req) {
@@ -842,8 +966,10 @@ function createServer(options = {}) {
   }
   const linkCache = new Map();
   const paypalOrders = options.paypalOrders || createOrderStore(paypalOrdersPath(options, env));
+  const waitlist = options.waitlistStore || createWaitlistStore(waitlistFilePath(options, env));
   const paypalFetchImpl = options.paypalFetch || globalThis.fetch;
   const paypalTokens = options.paypalTokens || new Map();
+  const shopClosed = workshopClosed(env);
 
   function paypalDeps(extra) {
     return {
@@ -979,8 +1105,132 @@ function createServer(options = {}) {
       return;
     }
 
+    if (url.pathname === "/health" || url.pathname === "/healthz") {
+      if (req.method !== "GET" && req.method !== "HEAD") {
+        res.writeHead(405, { Allow: "GET, HEAD", "Cache-Control": "no-store" });
+        res.end();
+        return;
+      }
+      send(res, 200, "ok", {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+      }, req.method);
+      return;
+    }
+
+    if (url.pathname === "/admin/waitlist") {
+      if (req.method !== "GET" && req.method !== "HEAD") {
+        res.writeHead(405, { Allow: "GET, HEAD", "Cache-Control": "no-store" });
+        res.end();
+        return;
+      }
+      const secret = env && env.VISITS_SECRET ? String(env.VISITS_SECRET).trim() : "";
+      if (!secret) {
+        sendJson(res, 503, { error: "not configured" }, req.method);
+        return;
+      }
+      if (!secretsMatch(presentedSecret(req), secret)) {
+        sendJson(res, 401, { error: "unauthorised" }, req.method, { "WWW-Authenticate": "Bearer" });
+        return;
+      }
+      waitlist.list().then((data) => {
+        const format = String(url.searchParams.get("format") || "").toLowerCase();
+        const accept = String(req.headers.accept || "");
+        if (format === "csv" || accept.includes("text/csv")) {
+          send(res, 200, waitlist.toCsv(data), {
+            "Content-Type": "text/csv; charset=utf-8",
+            "Content-Disposition": 'attachment; filename="waitlist-2027.csv"',
+            "Cache-Control": "no-store",
+          }, req.method);
+          return;
+        }
+        if (accept.includes("text/html") && !accept.includes("application/json") && format !== "json") {
+          send(res, 200, waitlistReportHtml(data), {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+          }, req.method);
+          return;
+        }
+        sendJson(res, 200, data, req.method);
+      }).catch(() => {
+        sendJson(res, 500, { error: "waitlist unavailable" }, req.method);
+      });
+      return;
+    }
+
     if (url.pathname === "/api/funnel") {
       handleFunnelEvent(req, res, funnel, visitorCountry);
+      return;
+    }
+
+    if (url.pathname === "/api/waitlist") {
+      if (req.method !== "POST") {
+        res.writeHead(405, { Allow: "POST", "Cache-Control": "no-store" });
+        res.end();
+        return;
+      }
+      if (!originAllowed(req)) {
+        req.resume();
+        sendJson(res, 400, { error: "bad request" }, req.method);
+        return;
+      }
+      if (!allowWaitlistPost()) {
+        req.resume();
+        if (wantsJson(req)) sendJson(res, 429, { error: "busy" }, req.method);
+        else {
+          res.writeHead(303, { Location: "/?error=busy", "Cache-Control": "no-store" });
+          res.end();
+        }
+        return;
+      }
+      readBody(req, 2048).then(async (raw) => {
+        const body = parseWaitlistBody(raw, req.headers["content-type"]);
+        const json = wantsJson(req);
+        if (!body) {
+          if (json) sendJson(res, 400, { error: "Please enter an email address we can write to." }, req.method);
+          else {
+            res.writeHead(303, { Location: "/?error=email", "Cache-Control": "no-store" });
+            res.end();
+          }
+          return;
+        }
+        if (String(body.company || "").trim()) {
+          if (json) sendJson(res, 200, { ok: true, already: false }, req.method);
+          else {
+            res.writeHead(303, { Location: "/?joined=1", "Cache-Control": "no-store" });
+            res.end();
+          }
+          return;
+        }
+        const result = await waitlist.add({
+          email: body.email,
+          firstName: body.firstName,
+          market: body.market,
+          path: body.path,
+          country: visitorCountry(req),
+        });
+        if (!result.ok) {
+          const message = result.error === "full"
+            ? "The list is full just now. Please email hello@santasaysmyname.com."
+            : "Please enter an email address we can write to.";
+          if (json) sendJson(res, 400, { error: message }, req.method);
+          else {
+            res.writeHead(303, { Location: "/?error=email", "Cache-Control": "no-store" });
+            res.end();
+          }
+          return;
+        }
+        if (json) {
+          sendJson(res, 200, { ok: true, already: !!result.already }, req.method);
+          return;
+        }
+        const next = result.already ? "/?joined=already" : "/?joined=1";
+        res.writeHead(303, { Location: next, "Cache-Control": "no-store" });
+        res.end();
+      }).catch((error) => {
+        const status = error && error.status === 413 ? 413 : 400;
+        sendJson(res, status, { error: "bad request" }, req.method);
+      });
       return;
     }
 
@@ -989,6 +1239,11 @@ function createServer(options = {}) {
     let pageCopy = "";
     const bot = isBot(req);
     const keepUk = wantsUkMarket(req, url);
+
+    if (shopClosed && isClosedLandingPath(url.pathname) && (req.method === "GET" || req.method === "HEAD")) {
+      sendClosedPage(res, req.method, closedMarket(url.pathname) || pageMarket || "uk", url.pathname, waitlistNotice(url));
+      return;
+    }
     // US visitors on the UK homepage go to the dollar page. The query string
     // is kept so campaign labels survive. ?market=uk, or the cookie it sets,
     // stays here. Crawlers are not redirected, so they still see "/" .
@@ -1078,6 +1333,11 @@ function createServer(options = {}) {
       if (!paypalCapture && paymentProvider(env) === "stripe") {
         req.resume();
         sendJson(res, 404, { error: "Not found" }, req.method);
+        return;
+      }
+      if (!paypalCapture && shopClosed) {
+        req.resume();
+        sendJson(res, 403, { error: CLOSED_WAITLIST_MESSAGE }, req.method);
         return;
       }
       const orderId = paypalCapture ? paypalCapture[1] : "";
@@ -1234,6 +1494,16 @@ function createServer(options = {}) {
         return;
       }
       const now = serverNow(options);
+      if (shopClosed) {
+        const closedHome = url.searchParams.get("market") === "us" ? "/us" : "/";
+        res.writeHead(302, {
+          Location: closedHome,
+          "Cache-Control": "no-store",
+          ...securityHeaders(res),
+        });
+        res.end();
+        return;
+      }
       if (!ordersOpen(now)) {
         send(res, 200, closedOrderHtml(), {
           "Content-Type": "text/html; charset=utf-8",

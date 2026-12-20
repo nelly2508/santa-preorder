@@ -227,6 +227,54 @@ The counts are written to `FUNNEL_FILE` when that is set. If it is not, and `VIS
 
 `/order/pay` still sends the customer to the existing Payment Link when it cannot create a session (no secret key, or Stripe rejects the call). When `STRIPE_SECRET_KEY` can read Payment Links and create Checkout Sessions, `/order/pay` creates a session from that link's current prices and optional items, then redirects to it. The prices and products are the ones already on the Payment Link. A link whose currency is not GBP is left on the Payment Link, so a draft US checkout is not turned on. `success_url` is `https://santasaysmyname.com/order/continue?session_id={CHECKOUT_SESSION_ID}`. `cancel_url` is the order page on that same host, with the package and any siblings filled back in (`?package=…&siblings=…#checkout`). Campaign labels are included when they are safe short tokens. Set `PUBLIC_ORIGIN` only if the public site is not `https://santasaysmyname.com`. The restricted key needs Payment Links Read and Checkout Sessions Write, as well as the PaymentIntents Write it already uses to mark an order as counted once (`ssm_funnel`). A failed mark never stops the customer, and the secret is never written to the log.
 
+## Workshop closed for 2026
+
+After Christmas 2026 the public shop is hidden behind a holding page. `WORKSHOP_CLOSED` defaults to on, so `/`, `/us` and `/index.html` show “Santa's workshop is closed for 2026” and a 2027 early bird waitlist. The 2026 landing page, checkout scripts and payment code stay in the repo. They are not deleted.
+
+These routes keep working while the workshop is closed:
+
+- `/health` and `/healthz` for Railway health checks
+- `/order/continue` so a 2026 customer can still finish the order form
+- `/paypal/webhook` and `/stripe/webhook`
+- PayPal capture for a payment that already started
+- `/admin/visits`, `/admin/funnel` and `/admin/waitlist`
+- `/privacy`, `/terms`, CSS, fonts and other static files
+
+New checkouts are refused. `GET /order/pay` sends the visitor back to the closed homepage. `POST /api/paypal/orders` answers 403.
+
+### Reopen the shop
+
+On the Railway service, set:
+
+```
+WORKSHOP_CLOSED=false
+```
+
+Save. Railway restarts the service. The 2026 landing pages and checkout come back without a rebuild. Unset the variable, or set it to `true`, to close the shop again.
+
+The old order-close clock in `public/js/checkout-choice.js` is unchanged. If you reopen after 19 December 2026, also move `ORDERS_CLOSE_AT` forward, otherwise checkout will still refuse new orders.
+
+### View or export the 2027 waitlist
+
+Each sign-up stores the email, optional first name, market (`uk` or `us`), country code, path and time. Duplicate emails are kept once.
+
+Set `VISITS_SECRET` as for the other admin pages, then:
+
+```
+curl -H "Authorization: Bearer $VISITS_SECRET" https://santasaysmyname.com/admin/waitlist
+```
+
+A browser that asks for HTML gets a short table. Add `?format=csv` to download a spreadsheet.
+
+The file is `WAITLIST_FILE` when that is set. If it is not, and `VISITS_FILE` or `PAYPAL_ORDERS_FILE` is a path on a volume, the waitlist is saved in that same directory as `waitlist-2027.json`. Otherwise it is `data/waitlist-2027.json` on the container disk, which a Railway redeploy replaces. Set `WAITLIST_FILE` on a volume if the list should survive a new deploy.
+
+On a machine that can read the file:
+
+```
+npm run waitlist:export
+npm run waitlist:export -- --json
+```
+
 ## Run it locally
 
 ```bash

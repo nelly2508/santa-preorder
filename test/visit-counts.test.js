@@ -40,7 +40,7 @@ test("visit counts are aggregate campaign totals behind the admin secret", async
   const server = createServer({
     log() {},
     visitsFile: filePath,
-    env: { VISITS_SECRET: secret },
+    env: { WORKSHOP_CLOSED: "false",  VISITS_SECRET: secret },
   });
   const port = await listen(server);
   try {
@@ -116,7 +116,7 @@ test("visit counts are aggregate campaign totals behind the admin secret", async
   const restarted = createServer({
     log() {},
     visitsFile: filePath,
-    env: { VISITS_SECRET: secret },
+    env: { WORKSHOP_CLOSED: "false",  VISITS_SECRET: secret },
   });
   const port2 = await listen(restarted);
   try {
@@ -132,7 +132,7 @@ test("visit counts are aggregate campaign totals behind the admin secret", async
 });
 
 test("visit counts stay closed when VISITS_SECRET is unset", async () => {
-  const server = createServer({ log() {}, visitsFile: null, env: {} });
+  const server = createServer({ log() {}, visitsFile: null, env: { WORKSHOP_CLOSED: "false", } });
   const port = await listen(server);
   try {
     const report = await fetch(`http://127.0.0.1:${port}/admin/visits`);

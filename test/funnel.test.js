@@ -164,7 +164,7 @@ test("funnel counts are aggregate, and checkout cancel_url points at the order p
     now: "2026-10-31T12:00:00Z",
     visitsFile: null,
     funnelFile: filePath,
-    env: { VISITS_SECRET: secret, PAYMENT_PROVIDER: "stripe" },
+    env: { WORKSHOP_CLOSED: "false",  VISITS_SECRET: secret, PAYMENT_PROVIDER: "stripe" },
     stripe,
   });
   const port = await listen(server);
@@ -260,7 +260,7 @@ test("a non-GBP payment link stays a payment link and is not counted as a checko
     now: "2026-10-31T12:00:00Z",
     visitsFile: null,
     funnelFile: null,
-    env: { VISITS_SECRET: "funnel-test-secret", PAYMENT_PROVIDER: "stripe" },
+    env: { WORKSHOP_CLOSED: "false",  VISITS_SECRET: "funnel-test-secret", PAYMENT_PROVIDER: "stripe" },
     stripe,
   });
   const port = await listen(server);
@@ -293,7 +293,7 @@ test("a paid GBP checkout is counted once", async () => {
     log() {},
     visitsFile: null,
     funnelFile: null,
-    env: { VISITS_SECRET: secret, STRIPE_SECRET_KEY: "rk_test_secret" },
+    env: { WORKSHOP_CLOSED: "false",  VISITS_SECRET: secret, STRIPE_SECRET_KEY: "rk_test_secret" },
     retrieveSession: async (id) => {
       if (id === "cs_test_usd123") {
         return { ...session, id, currency: "usd" };
@@ -533,7 +533,7 @@ test("the report shows UK totals beside the overall total and does not keep the 
     now: "2026-10-31T12:00:00Z",
     visitsFile: null,
     funnelFile: filePath,
-    env: { VISITS_SECRET: secret, PAYMENT_PROVIDER: "stripe" },
+    env: { WORKSHOP_CLOSED: "false",  VISITS_SECRET: secret, PAYMENT_PROVIDER: "stripe" },
   });
   const port = await listen(server);
   const origin = `http://127.0.0.1:${port}`;
@@ -634,7 +634,7 @@ test("a failed country lookup still serves the page and counts the event as unkn
     log: (message) => logs.push(String(message)),
     visitsFile: null,
     funnelFile: null,
-    env: { VISITS_SECRET: "funnel-test-secret", PAYMENT_PROVIDER: "stripe" },
+    env: { WORKSHOP_CLOSED: "false",  VISITS_SECRET: "funnel-test-secret", PAYMENT_PROVIDER: "stripe" },
     countryLookup() {
       throw new Error(`lookup failed for ${IP_GB}`);
     },
@@ -676,7 +676,7 @@ test("stripe checkout stores the country, and completion keeps it", async () => 
     funnelFile: null,
     emailWaitMs: 0,
     webhookEmailWaitMs: 0,
-    env: {
+    env: { WORKSHOP_CLOSED: "false", 
       VISITS_SECRET: secret,
       PAYMENT_PROVIDER: "stripe",
       STRIPE_SECRET_KEY: "rk_test_secret",
@@ -823,7 +823,7 @@ test("paypal checkout stores the country on the order and completion reuses it",
     webhookEmailWaitMs: 0,
     paypalFetch,
     verifyPaypalWebhook: async () => true,
-    env: {
+    env: { WORKSHOP_CLOSED: "false", 
       VISITS_SECRET: secret,
       PAYMENT_PROVIDER: "paypal",
       PAYPAL_CLIENT_ID: "AWtestclientid1234",
@@ -930,7 +930,7 @@ test("choice_open is counted separately, and order_tap keeps the package", async
     now: "2026-11-10T12:00:00Z",
     visitsFile: null,
     funnelFile: filePath,
-    env: { VISITS_SECRET: secret },
+    env: { WORKSHOP_CLOSED: "false",  VISITS_SECRET: secret },
   });
   const port = await listen(server);
   const origin = `http://127.0.0.1:${port}`;

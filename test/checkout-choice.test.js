@@ -104,7 +104,7 @@ test("the continue link follows the package the customer chose", () => {
 
 test("the server refuses checkout after 19 December, including rush, and redirects before that", async () => {
   async function withServer(now, run) {
-    const server = createServer({ log() {}, now, env: { PAYMENT_PROVIDER: "stripe" } });
+    const server = createServer({ log() {}, now, env: { WORKSHOP_CLOSED: "false",  PAYMENT_PROVIDER: "stripe" } });
     const port = await new Promise((resolve) => {
       server.listen(0, "127.0.0.1", () => resolve(server.address().port));
     });
@@ -172,7 +172,7 @@ test("the page copy uses the configured sibling price and the pay step", async (
   const config = fs.readFileSync(path.join(__dirname, "../public/js/config.js"), "utf8");
   const sibling = config.match(/sibling:\s*"(£\d+\.\d+)"/)[1];
   const rate = siblingRate(sibling);
-  const server = createServer({ log() {} });
+  const server = createServer({ log() {}, now: "2026-12-19T12:00:00Z", env: { WORKSHOP_CLOSED: "false" }});
   const port = await new Promise((resolve) => {
     server.listen(0, "127.0.0.1", () => resolve(server.address().port));
   });
@@ -400,7 +400,7 @@ test("a pricing button preselects its package, and opening the sheet is not an o
 
 test("the offer strip follows the clock and the order buttons stay plain", async () => {
   async function pageAt(now, path) {
-    const server = createServer({ log() {}, now });
+    const server = createServer({ log() {}, now, env: { WORKSHOP_CLOSED: "false" }});
     const port = await new Promise((resolve) => {
       server.listen(0, "127.0.0.1", () => resolve(server.address().port));
     });
@@ -444,7 +444,7 @@ test("the offer strip follows the clock and the order buttons stay plain", async
 });
 
 test("Order now opens a choice, and the pricing cards still name a package", async () => {
-  const server = createServer({ log() {}, now: "2026-11-20T12:00:00Z" });
+  const server = createServer({ log() {}, now: "2026-11-20T12:00:00Z", env: { WORKSHOP_CLOSED: "false" }});
   const port = await new Promise((resolve) => {
     server.listen(0, "127.0.0.1", () => resolve(server.address().port));
   });
